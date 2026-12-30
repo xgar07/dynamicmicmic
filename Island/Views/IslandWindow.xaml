@@ -90,40 +90,114 @@
                 MouseLeftButtonDown="PillBorder_MouseLeftButtonDown">
 
             <Grid ClipToBounds="True">
-                <!-- 1. Tampilan Idle: jam ringkas + titik aksen musik + titik privasi kamera/mic -->
-                <StackPanel x:Name="IdleContent"
-                            Orientation="Horizontal"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Opacity="1">
-                    <Ellipse Width="6"
-                             Height="6"
-                             Fill="{Binding AccentBrush}"
-                             Margin="0,0,5,0"
-                             VerticalAlignment="Center"
-                             Visibility="{Binding IsMusicPlaying, Converter={StaticResource BoolToVis}}" />
-                    <TextBlock Text="{Binding TimeText}"
-                               Foreground="{DynamicResource PillTextBrush}"
-                               FontFamily="Segoe UI Variable Text, Segoe UI"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               VerticalAlignment="Center"
-                               Visibility="{Binding ShowClockWhenIdle, Converter={StaticResource BoolToVis}}" />
-                    <!-- Titik oranye saat mikrofon aktif -->
-                    <Ellipse Width="6"
-                             Height="6"
-                             Fill="#FFFF9100"
-                             Margin="5,0,0,0"
-                             VerticalAlignment="Center"
-                             Visibility="{Binding IsMicActive, Converter={StaticResource BoolToVis}}" />
-                    <!-- Titik hijau saat kamera aktif -->
-                    <Ellipse Width="6"
-                             Height="6"
-                             Fill="#FF00E676"
-                             Margin="4,0,0,0"
-                             VerticalAlignment="Center"
-                             Visibility="{Binding IsCamActive, Converter={StaticResource BoolToVis}}" />
-                </StackPanel>
+                <!-- 1. Tampilan Idle: jam ringkas ATAU thumbnail kecil + satu baris lirik -->
+                <Grid x:Name="IdleContent" Opacity="1">
+                    <!-- 1a. Mode Jam (default saat tidak ada media atau ShowLyricsOnIdle mati) -->
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ShowIdleLyricsBar}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <Ellipse Width="6"
+                                 Height="6"
+                                 Fill="{Binding AccentBrush}"
+                                 Margin="0,0,5,0"
+                                 VerticalAlignment="Center"
+                                 Visibility="{Binding IsMusicPlaying, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding TimeText}"
+                                   Foreground="{DynamicResource PillTextBrush}"
+                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Visibility="{Binding ShowClockWhenIdle, Converter={StaticResource BoolToVis}}" />
+                        <!-- Titik oranye saat mikrofon aktif -->
+                        <Ellipse Width="6"
+                                 Height="6"
+                                 Fill="#FFFF9100"
+                                 Margin="5,0,0,0"
+                                 VerticalAlignment="Center"
+                                 Visibility="{Binding IsMicActive, Converter={StaticResource BoolToVis}}" />
+                        <!-- Titik hijau saat kamera aktif -->
+                        <Ellipse Width="6"
+                                 Height="6"
+                                 Fill="#FF00E676"
+                                 Margin="4,0,0,0"
+                                 VerticalAlignment="Center"
+                                 Visibility="{Binding IsCamActive, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+
+                    <!-- 1b. Mode Lirik Idle (saat media aktif & ShowLyricsOnIdle = true) -->
+                    <Grid Margin="6,0,10,0"
+                          VerticalAlignment="Center"
+                          Visibility="{Binding ShowIdleLyricsBar, Converter={StaticResource BoolToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Thumbnail album kecil 24x24 -->
+                        <Border Grid.Column="0"
+                                Width="24"
+                                Height="24"
+                                CornerRadius="12"
+                                Background="{DynamicResource PillControlBgBrush}"
+                                ClipToBounds="True"
+                                VerticalAlignment="Center"
+                                Margin="0,0,8,0">
+                            <Grid>
+                                <Path Data="M12,3 V13.55 A4,4 0 1 0 14,17 V7 H18 V3 Z"
+                                      Fill="{Binding AccentBrush}"
+                                      Width="11"
+                                      Height="11"
+                                      Stretch="Uniform"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                                <Image Source="{Binding IdleThumbnail}"
+                                       Stretch="UniformToFill"
+                                       RenderOptions.BitmapScalingMode="LowQuality"
+                                       Visibility="{Binding HasIdleThumbnail, Converter={StaticResource BoolToVis}}" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Satu baris lirik berjalan atau Judul - Artis (dipotong ellipsis agar tidak melebar) -->
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding IdleLyricText}"
+                                   Foreground="{DynamicResource PillTextBrush}"
+                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontSize="12"
+                                   FontWeight="Medium"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+
+                        <!-- Indikator privasi mic/kamera bila aktif -->
+                        <StackPanel Grid.Column="2"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Margin="6,0,0,0">
+                            <Ellipse Width="6"
+                                     Height="6"
+                                     Fill="#FFFF9100"
+                                     VerticalAlignment="Center"
+                                     Visibility="{Binding IsMicActive, Converter={StaticResource BoolToVis}}" />
+                            <Ellipse Width="6"
+                                     Height="6"
+                                     Fill="#FF00E676"
+                                     Margin="4,0,0,0"
+                                     VerticalAlignment="Center"
+                                     Visibility="{Binding IsCamActive, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
 
                 <!-- 2. Tampilan Pop-up: Lagu / Baterai / Volume -->
                 <Grid x:Name="PopupContent"

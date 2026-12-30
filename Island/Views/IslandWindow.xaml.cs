@@ -19,6 +19,8 @@ public partial class IslandWindow : Window
 {
     private const double IdleWidth = 120;
     private const double IdleHeight = 32;
+    private const double IdleLyricsWidth = 260;
+    private const double IdleLyricsHeight = 34;
     private const double PopupWidth = 300;
     private const double PopupHeight = 56;
     private const double ExpandedWidth = 380;
@@ -125,7 +127,7 @@ public partial class IslandWindow : Window
         {
             UpdateExpandedSubPanel();
         }
-        else if (e.PropertyName is nameof(IslandViewModel.IslandSize) or nameof(IslandViewModel.ShowClockWhenIdle))
+        else if (e.PropertyName is nameof(IslandViewModel.IslandSize) or nameof(IslandViewModel.ShowClockWhenIdle) or nameof(IslandViewModel.ShowIdleLyricsBar))
         {
             AnimatePill(_viewModel.State);
         }
@@ -146,6 +148,11 @@ public partial class IslandWindow : Window
             "large" => 1.12,
             _ => 1.0
         };
+
+        if (state == IslandState.Idle && _viewModel.ShowIdleLyricsBar)
+        {
+            return (Math.Round(IdleLyricsWidth * scale), Math.Round(IdleLyricsHeight * scale), Math.Round(17.0 * scale));
+        }
 
         if (state == IslandState.Idle && !_viewModel.ShowClockWhenIdle)
         {

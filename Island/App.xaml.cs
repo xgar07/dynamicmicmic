@@ -21,6 +21,7 @@ public partial class App : Application
     private ThemeService? _themeService;
     private FullscreenWatcher? _fullscreenWatcher;
     private MediaService? _mediaService;
+    private LyricsService? _lyricsService;
     private BatteryService? _batteryService;
     private VolumeService? _volumeService;
     private PrivacyIndicatorService? _privacyService;
@@ -63,6 +64,7 @@ public partial class App : Application
         _startupService = new StartupService(_logger);
         _fullscreenWatcher = new FullscreenWatcher(_logger);
         _mediaService = new MediaService(_logger);
+        _lyricsService = new LyricsService(_logger);
         _batteryService = new BatteryService(_logger);
         _volumeService = new VolumeService(_logger);
         _privacyService = new PrivacyIndicatorService(_logger);
@@ -73,6 +75,7 @@ public partial class App : Application
             _localizationService,
             _themeService,
             _mediaService,
+            _lyricsService,
             _batteryService,
             _volumeService,
             _privacyService,
@@ -161,6 +164,9 @@ public partial class App : Application
 
         _mediaService?.Dispose();
         _mediaService = null;
+
+        _lyricsService?.Dispose();
+        _lyricsService = null;
 
         _themeService?.Dispose();
         _themeService = null;

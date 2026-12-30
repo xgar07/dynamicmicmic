@@ -102,9 +102,9 @@ public sealed class MediaService : IDisposable
     }
 
     /// <summary>
-    /// Memuat thumbnail terkompresi maksimal 96x96 px hanya saat pill mengembang.
+    /// Memuat thumbnail terkompresi sesuai ukuran target lalu di-Freeze agar hemat memori.
     /// </summary>
-    public async Task<BitmapImage?> LoadThumbnailAsync(IRandomAccessStreamReference? thumbnailRef)
+    public async Task<BitmapImage?> LoadThumbnailAsync(IRandomAccessStreamReference? thumbnailRef, int decodePixelWidth = 96)
     {
         if (_disposed || thumbnailRef is null)
         {
@@ -122,7 +122,7 @@ public sealed class MediaService : IDisposable
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.DecodePixelWidth = 96;
+            bitmap.DecodePixelWidth = decodePixelWidth;
             bitmap.StreamSource = memoryStream;
             bitmap.EndInit();
             bitmap.Freeze();

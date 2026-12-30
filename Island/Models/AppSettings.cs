@@ -55,6 +55,9 @@ public sealed class AppSettings
     [JsonPropertyName("showTrackPopup")]
     public bool ShowTrackPopup { get; set; } = true;
 
+    [JsonPropertyName("showLyricsOnIdle")]
+    public bool ShowLyricsOnIdle { get; set; } = true;
+
     public AppSettings Clone() => new()
     {
         Language = Language,
@@ -72,6 +75,7 @@ public sealed class AppSettings
         NotifyVolume = NotifyVolume,
         NotifyMicCamera = NotifyMicCamera,
         EnableMusic = EnableMusic,
-        ShowTrackPopup = ShowTrackPopup
+        ShowTrackPopup = ShowTrackPopup,
+        ShowLyricsOnIdle = ShowLyricsOnIdle
     };
 }

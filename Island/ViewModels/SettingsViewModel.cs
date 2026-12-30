@@ -349,6 +349,18 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    public bool ShowLyricsOnIdle
+    {
+        get => _settingsService.Current.ShowLyricsOnIdle;
+        set
+        {
+            if (_settingsService.Current.ShowLyricsOnIdle != value)
+            {
+                _settingsService.Update(s => s.ShowLyricsOnIdle = value);
+            }
+        }
+    }
+
     // Tentang
     public string AppVersion => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
     public string SettingsFilePath => _settingsService.SettingsFilePath;

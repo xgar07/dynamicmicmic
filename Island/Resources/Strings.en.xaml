@@ -96,6 +96,9 @@
     <sys:String x:Key="SecEnableMusicDesc">Read active media via Windows Media Control</sys:String>
     <sys:String x:Key="SecTrackPopupTitle">Auto pop-up on track change</sys:String>
     <sys:String x:Key="SecTrackPopupDesc">Show title and artist for 3 seconds when a new song starts</sys:String>
+    <sys:String x:Key="SecShowLyricsIdleTitle">Show lyrics on idle pill</sys:String>
+    <sys:String x:Key="SecShowLyricsIdleDesc">Show small album art and synced lyrics while music plays</sys:String>
+    <sys:String x:Key="TrayMenuShowLyricsOnIdle">Show lyrics on idle</sys:String>
 
     <sys:String x:Key="AboutDescription">Lightweight Dynamic Island for Windows 10/11, built for low CPU and RAM usage.</sys:String>
     <sys:String x:Key="AboutVersionLabel">Version</sys:String>

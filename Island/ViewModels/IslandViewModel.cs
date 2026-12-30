@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
@@ -24,6 +25,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     private readonly LocalizationService _localizationService;
     private readonly ThemeService _themeService;
     private readonly MediaService _mediaService;
+    private readonly LyricsService _lyricsService;
     private readonly BatteryService _batteryService;
     private readonly VolumeService _volumeService;
     private readonly PrivacyIndicatorService _privacyService;
@@ -31,6 +33,8 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     private readonly DispatcherTimer _clockTimer;
     private readonly DispatcherTimer _collapseTimer;
     private readonly DispatcherTimer _popupTimer;
+    private readonly DispatcherTimer _lyricTimer;
+    private readonly Stopwatch _positionStopwatch = new();
     private readonly List<NotificationItem> _notificationQueue = new();
 
     private IslandState _state = IslandState.Idle;
@@ -44,8 +48,16 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     private bool _isHiddenByFullscreen;
     private MediaInfo _currentMedia = MediaInfo.Empty;
     private BitmapImage? _mediaThumbnail;
+    private BitmapImage? _idleThumbnail;
     private string _loadedThumbnailTrackKey = string.Empty;
+    private string _loadedIdleTrackKey = string.Empty;
+    private string _lyricsTrackKey = string.Empty;
     private CancellationTokenSource? _thumbnailCts;
+    private CancellationTokenSource? _idleThumbnailCts;
+    private CancellationTokenSource? _lyricsCts;
+    private LyricsResult _currentLyrics = LyricsResult.Empty;
+    private TimeSpan _positionAnchor;
+    private string _idleLyricText = string.Empty;
     private double _mediaProgress;
     private string _mediaTimeText = string.Empty;
     private NotificationItem? _activePopup;
@@ -57,6 +69,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         LocalizationService localizationService,
         ThemeService themeService,
         MediaService mediaService,
+        LyricsService lyricsService,
         BatteryService batteryService,
         VolumeService volumeService,
         PrivacyIndicatorService privacyService,
@@ -67,6 +80,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _localizationService = localizationService;
         _themeService = themeService;
         _mediaService = mediaService;
+        _lyricsService = lyricsService;
         _batteryService = batteryService;
         _volumeService = volumeService;
         _privacyService = privacyService;
@@ -107,6 +121,9 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         };
         _popupTimer.Tick += OnPopupTimerTick;
 
+        _lyricTimer = new DispatcherTimer(DispatcherPriority.Normal);
+        _lyricTimer.Tick += OnLyricTimerTick;
+
         OpenSettingsCommand = new RelayCommand(() => OpenSettingsRequested?.Invoke(this, EventArgs.Empty));
         ToggleStartupCommand = new RelayCommand(ToggleStartup);
         SetMonitorPrimaryCommand = new RelayCommand(() => SetMonitorMode("primary"));
@@ -114,6 +131,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         ToggleNotifyBatteryCommand = new RelayCommand(() => _settingsService.Update(s => s.NotifyBattery = !s.NotifyBattery));
         ToggleNotifyVolumeCommand = new RelayCommand(() => _settingsService.Update(s => s.NotifyVolume = !s.NotifyVolume));
         ToggleNotifyMicCameraCommand = new RelayCommand(ToggleNotifyMicCamera);
+        ToggleShowLyricsOnIdleCommand = new RelayCommand(() => _settingsService.Update(s => s.ShowLyricsOnIdle = !s.ShowLyricsOnIdle));
         ExitCommand = new RelayCommand(() => ExitRequested?.Invoke(this, EventArgs.Empty));
 
         MediaPreviousCommand = new RelayCommand(() => _ = _mediaService.PreviousAsync(), () => CanMediaPrevious);
@@ -139,6 +157,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleNotifyBatteryCommand { get; }
     public ICommand ToggleNotifyVolumeCommand { get; }
     public ICommand ToggleNotifyMicCameraCommand { get; }
+    public ICommand ToggleShowLyricsOnIdleCommand { get; }
     public ICommand ExitCommand { get; }
     public ICommand MediaPreviousCommand { get; }
     public ICommand MediaPlayPauseCommand { get; }
@@ -170,6 +189,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
                 ReleaseThumbnail();
             }
 
+            SyncLyricDisplayAndSchedule();
             StateChanged?.Invoke(this, _state);
         }
     }
@@ -271,6 +291,39 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     }
 
     public bool HasThumbnail => _mediaThumbnail is not null;
+
+    public BitmapImage? IdleThumbnail
+    {
+        get => _idleThumbnail;
+        private set
+        {
+            if (!ReferenceEquals(_idleThumbnail, value))
+            {
+                _idleThumbnail = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasIdleThumbnail));
+            }
+        }
+    }
+
+    public bool HasIdleThumbnail => _idleThumbnail is not null;
+
+    public bool ShowLyricsOnIdle => _settingsService.Current.ShowLyricsOnIdle;
+
+    public bool ShowIdleLyricsBar => IsIslandVisible && _settingsService.Current.EnableMusic && ShowLyricsOnIdle && HasMedia;
+
+    public string IdleLyricText
+    {
+        get => _idleLyricText;
+        private set
+        {
+            if (_idleLyricText != value)
+            {
+                _idleLyricText = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     public double MediaProgress
     {
@@ -423,8 +476,11 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
             }
 
             _currentMedia = info;
+            UpdatePositionAnchor(info);
+
             OnPropertyChanged(nameof(HasMedia));
             OnPropertyChanged(nameof(IsMusicPlaying));
+            OnPropertyChanged(nameof(ShowIdleLyricsBar));
             OnPropertyChanged(nameof(MediaTitle));
             OnPropertyChanged(nameof(MediaArtist));
             OnPropertyChanged(nameof(MediaStatusText));
@@ -443,10 +499,14 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
                 }
 
                 ReleaseThumbnail();
+                ResetLyricsAndIdleThumbnail();
                 MediaProgress = 0;
                 MediaTimeText = string.Empty;
                 return;
             }
+
+            HandleTrackLyricsAndIdleThumbnail(info);
+            SyncLyricDisplayAndSchedule();
 
             if (State == IslandState.Expanded)
             {
@@ -787,6 +847,8 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         }
 
         OnPropertyChanged(nameof(IsIslandVisible));
+        OnPropertyChanged(nameof(ShowIdleLyricsBar));
+        SyncLyricDisplayAndSchedule();
         VisibilityChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -828,6 +890,232 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    private void OnLyricTimerTick(object? sender, EventArgs e)
+    {
+        // Timer sekali jalan: langsung hentikan lalu jadwalkan ke baris berikutnya
+        _lyricTimer.Stop();
+        SyncLyricDisplayAndSchedule();
+    }
+
+    private void UpdatePositionAnchor(MediaInfo info)
+    {
+        if (!info.HasMedia)
+        {
+            _positionAnchor = TimeSpan.Zero;
+            _positionStopwatch.Reset();
+            return;
+        }
+
+        TimeSpan effectivePos = info.Position;
+        if (info.IsPlaying && info.LastUpdatedTime != default)
+        {
+            TimeSpan drift = DateTimeOffset.UtcNow - info.LastUpdatedTime;
+            if (drift > TimeSpan.Zero && drift < TimeSpan.FromHours(12))
+            {
+                effectivePos += drift;
+            }
+        }
+
+        if (effectivePos < TimeSpan.Zero)
+        {
+            effectivePos = TimeSpan.Zero;
+        }
+        else if (info.Duration > TimeSpan.Zero && effectivePos > info.Duration)
+        {
+            effectivePos = info.Duration;
+        }
+
+        _positionAnchor = effectivePos;
+        if (info.IsPlaying)
+        {
+            _positionStopwatch.Restart();
+        }
+        else
+        {
+            _positionStopwatch.Stop();
+        }
+    }
+
+    private TimeSpan GetCurrentMediaPosition()
+    {
+        TimeSpan pos = _positionAnchor + (_currentMedia.IsPlaying ? _positionStopwatch.Elapsed : TimeSpan.Zero);
+        if (_currentMedia.Duration > TimeSpan.Zero && pos > _currentMedia.Duration)
+        {
+            return _currentMedia.Duration;
+        }
+
+        return pos < TimeSpan.Zero ? TimeSpan.Zero : pos;
+    }
+
+    private void HandleTrackLyricsAndIdleThumbnail(MediaInfo info)
+    {
+        string trackKey = $"{info.Title}|{info.Artist}";
+
+        if (ShowLyricsOnIdle && info.ThumbnailRef is not null)
+        {
+            if (IdleThumbnail is null || !string.Equals(trackKey, _loadedIdleTrackKey, StringComparison.Ordinal))
+            {
+                _ = LoadIdleThumbnailCoreAsync(info.ThumbnailRef, trackKey);
+            }
+        }
+        else
+        {
+            ReleaseIdleThumbnail();
+        }
+
+        if (!string.Equals(trackKey, _lyricsTrackKey, StringComparison.Ordinal))
+        {
+            _lyricsTrackKey = trackKey;
+            _currentLyrics = LyricsResult.Empty;
+            _lyricsCts?.Cancel();
+            _lyricsCts?.Dispose();
+            var cts = new CancellationTokenSource();
+            _lyricsCts = cts;
+            _ = FetchLyricsForCurrentTrackAsync(info, trackKey, cts.Token);
+        }
+    }
+
+    private async Task FetchLyricsForCurrentTrackAsync(MediaInfo info, string trackKey, CancellationToken ct)
+    {
+        LyricsResult result = await _lyricsService.GetLyricsAsync(info.Title, info.Artist, info.Duration, ct);
+        if (_disposed || ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed || ct.IsCancellationRequested || !string.Equals(_lyricsTrackKey, trackKey, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _currentLyrics = result;
+            SyncLyricDisplayAndSchedule();
+        });
+    }
+
+    private async Task LoadIdleThumbnailCoreAsync(IRandomAccessStreamReference thumbnailRef, string trackKey)
+    {
+        _idleThumbnailCts?.Cancel();
+        _idleThumbnailCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _idleThumbnailCts = cts;
+
+        BitmapImage? bitmap = await _mediaService.LoadThumbnailAsync(thumbnailRef, decodePixelWidth: 48);
+        if (_disposed || cts.IsCancellationRequested || !ShowIdleLyricsBar)
+        {
+            return;
+        }
+
+        string currentKey = $"{_currentMedia.Title}|{_currentMedia.Artist}";
+        if (!string.Equals(currentKey, trackKey, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _loadedIdleTrackKey = trackKey;
+        IdleThumbnail = bitmap;
+    }
+
+    private void ReleaseIdleThumbnail()
+    {
+        _idleThumbnailCts?.Cancel();
+        _idleThumbnailCts?.Dispose();
+        _idleThumbnailCts = null;
+        _loadedIdleTrackKey = string.Empty;
+        IdleThumbnail = null;
+    }
+
+    private void ResetLyricsAndIdleThumbnail()
+    {
+        _lyricTimer.Stop();
+        _lyricsCts?.Cancel();
+        _lyricsCts?.Dispose();
+        _lyricsCts = null;
+        _lyricsTrackKey = string.Empty;
+        _currentLyrics = LyricsResult.Empty;
+        IdleLyricText = string.Empty;
+        ReleaseIdleThumbnail();
+    }
+
+    private void SyncLyricDisplayAndSchedule()
+    {
+        _lyricTimer.Stop();
+
+        if (!ShowIdleLyricsBar)
+        {
+            IdleLyricText = string.Empty;
+            return;
+        }
+
+        if (!IsMusicPlaying)
+        {
+            IdleLyricText = FormatFallbackTitleArtist();
+            return;
+        }
+
+        if (State != IslandState.Idle || !IsIslandVisible)
+        {
+            return;
+        }
+
+        if (!_currentLyrics.HasSyncedLyrics)
+        {
+            IdleLyricText = FormatFallbackTitleArtist();
+            return;
+        }
+
+        TimeSpan pos = GetCurrentMediaPosition();
+        IReadOnlyList<LyricLine> lines = _currentLyrics.Lines;
+        int activeIdx = FindActiveLyricIndex(lines, pos);
+
+        IdleLyricText = activeIdx >= 0 ? lines[activeIdx].Text : FormatFallbackTitleArtist();
+
+        int nextIdx = activeIdx + 1;
+        if (nextIdx < lines.Count)
+        {
+            TimeSpan delay = lines[nextIdx].Time - pos;
+            if (delay < TimeSpan.FromMilliseconds(50))
+            {
+                delay = TimeSpan.FromMilliseconds(50);
+            }
+
+            _lyricTimer.Interval = delay;
+            _lyricTimer.Start();
+        }
+    }
+
+    private static int FindActiveLyricIndex(IReadOnlyList<LyricLine> lines, TimeSpan pos)
+    {
+        int low = 0;
+        int high = lines.Count - 1;
+        int result = -1;
+
+        while (low <= high)
+        {
+            int mid = low + (high - low) / 2;
+            if (lines[mid].Time <= pos)
+            {
+                result = mid;
+                low = mid + 1;
+            }
+            else
+            {
+                high = mid - 1;
+            }
+        }
+
+        return result;
+    }
+
+    private string FormatFallbackTitleArtist()
+    {
+        string title = MediaTitle;
+        string artist = _currentMedia.Artist?.Trim() ?? string.Empty;
+        return string.IsNullOrWhiteSpace(artist) ? title : $"{title} - {artist}";
+    }
+
     private void UpdateClockText(bool forceExpanded = false)
     {
         DateTime now = DateTime.Now;
@@ -863,17 +1151,28 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
             if (!settings.EnableMusic)
             {
                 ReleaseThumbnail();
+                ResetLyricsAndIdleThumbnail();
                 if (State == IslandState.Popup && _activePopup?.Kind == NotificationKind.Track)
                 {
                     _popupTimer.Stop();
                     ShowNextNotificationOrIdle();
                 }
             }
-            else if (State == IslandState.Expanded && HasMedia)
+            else
             {
-                LoadThumbnailIfNeeded();
-                UpdateMediaProgress();
+                if (HasMedia)
+                {
+                    HandleTrackLyricsAndIdleThumbnail(_currentMedia);
+                }
+
+                if (State == IslandState.Expanded && HasMedia)
+                {
+                    LoadThumbnailIfNeeded();
+                    UpdateMediaProgress();
+                }
             }
+
+            SyncLyricDisplayAndSchedule();
         });
     }
 
@@ -903,6 +1202,8 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(PrivacyStatusText));
         OnPropertyChanged(nameof(HasMedia));
         OnPropertyChanged(nameof(IsMusicPlaying));
+        OnPropertyChanged(nameof(ShowLyricsOnIdle));
+        OnPropertyChanged(nameof(ShowIdleLyricsBar));
         OnPropertyChanged(nameof(MediaTitle));
         OnPropertyChanged(nameof(MediaArtist));
         OnPropertyChanged(nameof(MediaStatusText));
@@ -966,6 +1267,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
 
         _disposed = true;
         ReleaseThumbnail();
+        ResetLyricsAndIdleThumbnail();
 
         _clockTimer.Stop();
         _clockTimer.Tick -= OnClockTick;
@@ -973,6 +1275,8 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _collapseTimer.Tick -= OnCollapseTimerTick;
         _popupTimer.Stop();
         _popupTimer.Tick -= OnPopupTimerTick;
+        _lyricTimer.Stop();
+        _lyricTimer.Tick -= OnLyricTimerTick;
 
         _mediaService.MediaChanged -= OnMediaChanged;
         _mediaService.TrackChanged -= OnTrackChanged;

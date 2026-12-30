@@ -487,7 +487,7 @@
 
                             <Separator Background="{DynamicResource SettingsBorderBrush}" Margin="0,0,0,12" />
 
-                            <Grid IsEnabled="{Binding EnableMusic}">
+                            <Grid IsEnabled="{Binding EnableMusic}" Margin="0,0,0,12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -497,6 +497,20 @@
                                     <TextBlock Text="{DynamicResource SecTrackPopupDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding ShowTrackPopup}" />
+                            </Grid>
+
+                            <Separator Background="{DynamicResource SettingsBorderBrush}" Margin="0,0,0,12" />
+
+                            <Grid IsEnabled="{Binding EnableMusic}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource SecShowLyricsIdleTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="{DynamicResource SecShowLyricsIdleDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding ShowLyricsOnIdle}" />
                             </Grid>
                         </StackPanel>
                     </Border>

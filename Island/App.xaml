@@ -37,6 +37,10 @@
                               IsChecked="{Binding NotifyMicCamera, Mode=OneWay}"
                               Command="{Binding ToggleNotifyMicCameraCommand}" />
                 </MenuItem>
+                <MenuItem Header="{DynamicResource TrayMenuShowLyricsOnIdle}"
+                          IsCheckable="True"
+                          IsChecked="{Binding ShowLyricsOnIdle, Mode=OneWay}"
+                          Command="{Binding ToggleShowLyricsOnIdleCommand}" />
                 <MenuItem Header="{DynamicResource TrayMenuStartWithWindows}"
                           IsCheckable="True"
                           IsChecked="{Binding IsStartWithWindows, Mode=OneWay}"
