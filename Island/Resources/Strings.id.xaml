@@ -117,4 +117,24 @@
     <sys:String x:Key="MsgResetConfirm">Kembalikan semua pengaturan ke nilai default?</sys:String>
     <sys:String x:Key="MsgResetDone">Pengaturan dikembalikan ke default.</sys:String>
     <sys:String x:Key="MsgOpenFolderError">Gagal membuka folder log: {0}</sys:String>
+
+    <!-- Kalender & Agenda (Fase 5a) -->
+    <sys:String x:Key="TrayMenuShowCalendar">Tampilkan kalender &amp; agenda</sys:String>
+    <sys:String x:Key="TrayMenuNotifyEvents">Pengingat agenda</sys:String>
+    <sys:String x:Key="SecShowCalendarTitle">Tampilkan kalender &amp; agenda</sys:String>
+    <sys:String x:Key="SecShowCalendarDesc">Menampilkan agenda hari ini dan tombol kalender mini saat di-hover</sys:String>
+    <sys:String x:Key="SecNotifyEventsTitle">Pengingat waktu agenda</sys:String>
+    <sys:String x:Key="SecNotifyEventsDesc">Munculkan pop-up saat jam agenda tiba</sys:String>
+    <sys:String x:Key="CalendarOpenTooltip">Buka kalender mini</sys:String>
+    <sys:String x:Key="CalendarNoEventsToday">Tidak ada agenda hari ini</sys:String>
+    <sys:String x:Key="CalendarTodayBtn">Hari ini</sys:String>
+    <sys:String x:Key="CalendarAddEventBtn">+ Tambah</sys:String>
+    <sys:String x:Key="CalendarSaveBtn">Simpan</sys:String>
+    <sys:String x:Key="CalendarCancelBtn">Batal</sys:String>
+    <sys:String x:Key="CalendarTitlePlaceholder">Judul agenda</sys:String>
+    <sys:String x:Key="CalendarTimePlaceholder">Jam (HH:mm)</sys:String>
+    <sys:String x:Key="CalendarEditTooltip">Edit</sys:String>
+    <sys:String x:Key="CalendarDeleteTooltip">Hapus</sys:String>
+    <sys:String x:Key="CalendarAllDay">Sepanjang hari</sys:String>
+    <sys:String x:Key="CalendarReminderLabel">Pengingat Agenda</sys:String>
 </ResourceDictionary>

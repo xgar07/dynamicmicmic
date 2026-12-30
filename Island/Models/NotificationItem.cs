@@ -7,7 +7,8 @@ public enum NotificationKind
 {
     Track,
     Battery,
-    Volume
+    Volume,
+    Event
 }
 
 /// <summary>

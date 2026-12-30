@@ -1,0 +1,312 @@
+<Window x:Class="Island.Views.CalendarWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="Height"
+        Width="310"
+        MouseLeave="Window_MouseLeave"
+        Deactivated="Window_Deactivated">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <Style x:Key="CalIconButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource SettingsControlBgBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SettingsTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SettingsHoverBgBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CalDayButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource SettingsTextBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1.2" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Margin" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="ToolTip" Value="{Binding HolidayName}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="DayBd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7">
+                            <Grid>
+                                <TextBlock x:Name="DayTxt"
+                                           Text="{Binding DayNumber}"
+                                           FontSize="11.5"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                                <Ellipse Width="4"
+                                         Height="4"
+                                         Fill="{DynamicResource AppAccentBrush}"
+                                         HorizontalAlignment="Center"
+                                         VerticalAlignment="Bottom"
+                                         Margin="0,0,0,3"
+                                         Visibility="{Binding HasEvents, Converter={StaticResource BoolToVis}}" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="DayBd" Property="Background" Value="{DynamicResource SettingsHoverBgBrush}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsCurrentMonth}" Value="False">
+                                <Setter Property="Opacity" Value="0.35" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsHoliday}" Value="True">
+                                <Setter TargetName="DayTxt" Property="Foreground" Value="#FFEF4444" />
+                                <Setter TargetName="DayTxt" Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="DayBd" Property="BorderBrush" Value="{DynamicResource AppAccentBrush}" />
+                                <Setter TargetName="DayBd" Property="Background" Value="{DynamicResource SettingsControlBgBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                <Setter TargetName="DayBd" Property="Background" Value="{DynamicResource AppAccentBrush}" />
+                                <Setter TargetName="DayTxt" Property="Foreground" Value="#FF080A0C" />
+                                <Setter TargetName="DayTxt" Property="FontWeight" Value="Bold" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="{DynamicResource SettingsCardBgBrush}"
+            BorderBrush="{DynamicResource SettingsBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="14"
+            Padding="14">
+        <StackPanel>
+            <!-- Header Bulan & Navigasi -->
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0"
+                        Content="◀"
+                        Width="26"
+                        Height="26"
+                        Padding="0"
+                        Style="{StaticResource CalIconButtonStyle}"
+                        Command="{Binding PrevMonthCommand}" />
+
+                <TextBlock Grid.Column="1"
+                           Text="{Binding MonthYearTitle}"
+                           FontSize="13.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource SettingsTextBrush}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+
+                <Button Grid.Column="2"
+                        Content="{DynamicResource CalendarTodayBtn}"
+                        Margin="0,0,4,0"
+                        Style="{StaticResource CalIconButtonStyle}"
+                        Command="{Binding GoTodayCommand}" />
+
+                <Button Grid.Column="3"
+                        Content="▶"
+                        Width="26"
+                        Height="26"
+                        Padding="0"
+                        Style="{StaticResource CalIconButtonStyle}"
+                        Command="{Binding NextMonthCommand}" />
+            </Grid>
+
+            <!-- Header Hari (Sen - Min) -->
+            <ItemsControl ItemsSource="{Binding DayHeaders}" Margin="0,0,0,4">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="7" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource SettingsMutedTextBrush}"
+                                   HorizontalAlignment="Center" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Grid Tanggal 7x6 -->
+            <ItemsControl ItemsSource="{Binding Days}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="7" Rows="6" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource CalDayButtonStyle}"
+                                Command="{Binding DataContext.SelectDayCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Separator Background="{DynamicResource SettingsBorderBrush}" Margin="0,10,0,8" />
+
+            <!-- Detail Tanggal Terpilih & Tombol Tambah -->
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SelectedDateLabel}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource SettingsTextBrush}" />
+                    <TextBlock Text="{Binding SelectedHolidayName}"
+                               FontSize="11"
+                               Foreground="#FFEF4444"
+                               TextWrapping="Wrap"
+                               Margin="0,2,0,0"
+                               Visibility="{Binding HasSelectedHoliday, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Content="{DynamicResource CalendarAddEventBtn}"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource CalIconButtonStyle}"
+                        Command="{Binding OpenAddEditorCommand}" />
+            </Grid>
+
+            <!-- Form Tambah / Edit Agenda -->
+            <Border Background="{DynamicResource SettingsControlBgBrush}"
+                    BorderBrush="{DynamicResource SettingsBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="8"
+                    Margin="0,0,0,8"
+                    Visibility="{Binding IsEditorOpen, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource CalendarTitlePlaceholder}"
+                               FontSize="10.5"
+                               Foreground="{DynamicResource SettingsMutedTextBrush}" />
+                    <TextBox Text="{Binding DraftTitle, UpdateSourceTrigger=PropertyChanged}"
+                             Background="{DynamicResource SettingsCardBgBrush}"
+                             Foreground="{DynamicResource SettingsTextBrush}"
+                             BorderBrush="{DynamicResource SettingsBorderBrush}"
+                             Padding="6,4"
+                             Margin="0,2,0,6" />
+
+                    <TextBlock Text="{DynamicResource CalendarTimePlaceholder}"
+                               FontSize="10.5"
+                               Foreground="{DynamicResource SettingsMutedTextBrush}" />
+                    <TextBox Text="{Binding DraftTime, UpdateSourceTrigger=PropertyChanged}"
+                             Background="{DynamicResource SettingsCardBgBrush}"
+                             Foreground="{DynamicResource SettingsTextBrush}"
+                             BorderBrush="{DynamicResource SettingsBorderBrush}"
+                             Padding="6,4"
+                             Margin="0,2,0,8" />
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="{DynamicResource CalendarCancelBtn}"
+                                Margin="0,0,6,0"
+                                Style="{StaticResource CalIconButtonStyle}"
+                                Command="{Binding CancelEditorCommand}" />
+                        <Button Content="{DynamicResource CalendarSaveBtn}"
+                                Style="{StaticResource CalIconButtonStyle}"
+                                Command="{Binding SaveEditorCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Daftar Agenda Tanggal Terpilih -->
+            <TextBlock Text="{DynamicResource CalendarNoEventsToday}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource SettingsMutedTextBrush}"
+                       Visibility="{Binding HasNoSelectedEvents, Converter={StaticResource BoolToVis}}" />
+
+            <ItemsControl ItemsSource="{Binding SelectedDateEvents}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{DynamicResource SettingsControlBgBrush}"
+                                CornerRadius="6"
+                                Padding="8,5"
+                                Margin="0,0,0,4">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,6,0">
+                                    <TextBlock Text="{Binding Title}"
+                                               FontSize="12"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource SettingsTextBrush}"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding DisplayTime}"
+                                               FontSize="10.5"
+                                               Foreground="{DynamicResource AppAccentBrush}" />
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Content="✎"
+                                        Width="24"
+                                        Height="22"
+                                        Padding="0"
+                                        Margin="0,0,4,0"
+                                        ToolTip="{DynamicResource CalendarEditTooltip}"
+                                        Style="{StaticResource CalIconButtonStyle}"
+                                        Command="{Binding DataContext.EditEventCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}" />
+                                <Button Grid.Column="2"
+                                        Content="✕"
+                                        Width="24"
+                                        Height="22"
+                                        Padding="0"
+                                        ToolTip="{DynamicResource CalendarDeleteTooltip}"
+                                        Style="{StaticResource CalIconButtonStyle}"
+                                        Command="{Binding DataContext.DeleteEventCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </Border>
+</Window>

@@ -334,6 +334,30 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    public bool ShowCalendar
+    {
+        get => _settingsService.Current.ShowCalendar;
+        set
+        {
+            if (_settingsService.Current.ShowCalendar != value)
+            {
+                _settingsService.Update(s => s.ShowCalendar = value);
+            }
+        }
+    }
+
+    public bool NotifyEvents
+    {
+        get => _settingsService.Current.NotifyEvents;
+        set
+        {
+            if (_settingsService.Current.NotifyEvents != value)
+            {
+                _settingsService.Update(s => s.NotifyEvents = value);
+            }
+        }
+    }
+
     // Musik
     public bool EnableMusic
     {

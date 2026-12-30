@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -26,6 +27,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     private readonly ThemeService _themeService;
     private readonly MediaService _mediaService;
     private readonly LyricsService _lyricsService;
+    private readonly CalendarService _calendarService;
     private readonly BatteryService _batteryService;
     private readonly VolumeService _volumeService;
     private readonly PrivacyIndicatorService _privacyService;
@@ -71,6 +73,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         ThemeService themeService,
         MediaService mediaService,
         LyricsService lyricsService,
+        CalendarService calendarService,
         BatteryService batteryService,
         VolumeService volumeService,
         PrivacyIndicatorService privacyService,
@@ -82,10 +85,13 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _themeService = themeService;
         _mediaService = mediaService;
         _lyricsService = lyricsService;
+        _calendarService = calendarService;
         _batteryService = batteryService;
         _volumeService = volumeService;
         _privacyService = privacyService;
         _logger = logger;
+
+        TodayEvents = new ObservableCollection<CalendarEventItemViewModel>();
 
         // Sinkronkan status autostart dari registry saat startup
         bool startupInRegistry = _startupService.IsEnabled();
@@ -101,6 +107,8 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _batteryService.BatteryNotified += OnBatteryNotified;
         _volumeService.VolumeNotified += OnVolumeNotified;
         _privacyService.PrivacyChanged += OnPrivacyChanged;
+        _calendarService.EventsChanged += OnCalendarEventsChanged;
+        _calendarService.EventReminderTriggered += OnEventReminderTriggered;
 
         _privacyService.SetEnabled(_settingsService.Current.NotifyMicCamera);
 
@@ -133,6 +141,9 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         ToggleNotifyVolumeCommand = new RelayCommand(() => _settingsService.Update(s => s.NotifyVolume = !s.NotifyVolume));
         ToggleNotifyMicCameraCommand = new RelayCommand(ToggleNotifyMicCamera);
         ToggleShowLyricsOnIdleCommand = new RelayCommand(() => _settingsService.Update(s => s.ShowLyricsOnIdle = !s.ShowLyricsOnIdle));
+        ToggleShowCalendarCommand = new RelayCommand(() => _settingsService.Update(s => s.ShowCalendar = !s.ShowCalendar));
+        ToggleNotifyEventsCommand = new RelayCommand(ToggleNotifyEvents);
+        OpenCalendarCommand = new RelayCommand(() => OpenCalendarRequested?.Invoke(this, EventArgs.Empty));
         ExitCommand = new RelayCommand(() => ExitRequested?.Invoke(this, EventArgs.Empty));
 
         MediaPreviousCommand = new RelayCommand(() => _ = _mediaService.PreviousAsync(), () => CanMediaPrevious);
@@ -146,6 +157,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public event PropertyChangedEventHandler? PropertyChanged;
     public event EventHandler<IslandState>? StateChanged;
     public event EventHandler? OpenSettingsRequested;
+    public event EventHandler? OpenCalendarRequested;
     public event EventHandler? MonitorCheckRequested;
     public event EventHandler? MonitorModeChanged;
     public event EventHandler? VisibilityChanged;
@@ -159,7 +171,11 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleNotifyVolumeCommand { get; }
     public ICommand ToggleNotifyMicCameraCommand { get; }
     public ICommand ToggleShowLyricsOnIdleCommand { get; }
+    public ICommand ToggleShowCalendarCommand { get; }
+    public ICommand ToggleNotifyEventsCommand { get; }
+    public ICommand OpenCalendarCommand { get; }
     public ICommand ExitCommand { get; }
+    public ObservableCollection<CalendarEventItemViewModel> TodayEvents { get; }
     public ICommand MediaPreviousCommand { get; }
     public ICommand MediaPlayPauseCommand { get; }
     public ICommand MediaNextCommand { get; }
@@ -372,6 +388,15 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public bool IsTrackPopup => _activePopup?.Kind == NotificationKind.Track;
     public bool IsBatteryPopup => _activePopup?.Kind == NotificationKind.Battery;
     public bool IsVolumePopup => _activePopup?.Kind == NotificationKind.Volume;
+    public bool IsEventPopup => _activePopup?.Kind == NotificationKind.Event;
+
+    public string PopupEventTitle => _activePopup?.Kind == NotificationKind.Event
+        ? _activePopup.Title
+        : string.Empty;
+
+    public string PopupEventTimeText => _activePopup?.Kind == NotificationKind.Event
+        ? _activePopup.Subtitle
+        : string.Empty;
 
     public string PopupBatteryTitle => _activePopup?.Kind == NotificationKind.Battery
         ? LocalizationService.GetString(_activePopup.Title)
@@ -440,6 +465,11 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public bool NotifyBattery => _settingsService.Current.NotifyBattery;
     public bool NotifyVolume => _settingsService.Current.NotifyVolume;
     public bool NotifyMicCamera => _settingsService.Current.NotifyMicCamera;
+    public bool ShowCalendar => _settingsService.Current.ShowCalendar;
+    public bool NotifyEvents => _settingsService.Current.NotifyEvents;
+    public bool HasTodayEvents => TodayEvents.Count > 0;
+    public bool ShowTodayEventsList => ShowCalendar && HasTodayEvents;
+    public bool ShowCalendarReadyFallback => !ShowCalendar || !HasTodayEvents;
     public bool PowerSaver => _settingsService.Current.PowerSaver;
     public int AnimationDurationMs => _settingsService.Current.AnimationDurationMs;
     public bool ShowClockWhenIdle => _settingsService.Current.ShowClockWhenIdle;
@@ -614,6 +644,66 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         });
     }
 
+    private void OnCalendarEventsChanged(object? sender, EventArgs e)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (!_disposed)
+            {
+                RefreshTodayEvents();
+            }
+        });
+    }
+
+    private void OnEventReminderTriggered(object? sender, CalendarEvent ev)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed || !NotifyEvents)
+            {
+                return;
+            }
+
+            EnqueueNotification(new NotificationItem
+            {
+                Kind = NotificationKind.Event,
+                Duration = TimeSpan.FromSeconds(4),
+                Title = ev.Title,
+                Subtitle = string.IsNullOrWhiteSpace(ev.Time)
+                    ? LocalizationService.GetString("CalendarReminderLabel")
+                    : ev.Time
+            });
+        });
+    }
+
+    private void RefreshTodayEvents()
+    {
+        TodayEvents.Clear();
+        IReadOnlyList<CalendarEvent> list = _calendarService.GetEventsForDate(DateTime.Today);
+        for (int i = 0; i < list.Count && i < 3; i++)
+        {
+            CalendarEvent ev = list[i];
+            string displayTime = string.IsNullOrWhiteSpace(ev.Time)
+                ? "•"
+                : ev.Time;
+            TodayEvents.Add(new CalendarEventItemViewModel(ev.Id, ev.Title, ev.Time, displayTime));
+        }
+
+        OnPropertyChanged(nameof(HasTodayEvents));
+        OnPropertyChanged(nameof(ShowTodayEventsList));
+        OnPropertyChanged(nameof(ShowCalendarReadyFallback));
+    }
+
     private void EnqueueNotification(NotificationItem item)
     {
         if (!IsIslandVisible)
@@ -697,6 +787,11 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
                 continue;
             }
 
+            if (next.Kind == NotificationKind.Event && !NotifyEvents)
+            {
+                continue;
+            }
+
             ShowPopup(next);
             return;
         }
@@ -746,6 +841,9 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(IsTrackPopup));
         OnPropertyChanged(nameof(IsBatteryPopup));
         OnPropertyChanged(nameof(IsVolumePopup));
+        OnPropertyChanged(nameof(IsEventPopup));
+        OnPropertyChanged(nameof(PopupEventTitle));
+        OnPropertyChanged(nameof(PopupEventTimeText));
         OnPropertyChanged(nameof(PopupBatteryTitle));
         OnPropertyChanged(nameof(PopupBatteryPercentText));
         OnPropertyChanged(nameof(PopupBatteryFillWidth));
@@ -1231,6 +1329,8 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         }
 
         _themeService.ApplyTheme(settings.Theme, settings.AccentColor);
+        _calendarService.SetNotificationsEnabled(settings.NotifyEvents);
+        RefreshTodayEvents();
 
         OnPropertyChanged(nameof(IsStartWithWindows));
         OnPropertyChanged(nameof(IsPrimaryMonitor));
@@ -1238,6 +1338,10 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(NotifyBattery));
         OnPropertyChanged(nameof(NotifyVolume));
         OnPropertyChanged(nameof(NotifyMicCamera));
+        OnPropertyChanged(nameof(ShowCalendar));
+        OnPropertyChanged(nameof(NotifyEvents));
+        OnPropertyChanged(nameof(ShowTodayEventsList));
+        OnPropertyChanged(nameof(ShowCalendarReadyFallback));
         OnPropertyChanged(nameof(IsMicActive));
         OnPropertyChanged(nameof(IsCamActive));
         OnPropertyChanged(nameof(HasPrivacyIndicator));
@@ -1265,6 +1369,13 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         bool next = !NotifyMicCamera;
         _settingsService.Update(s => s.NotifyMicCamera = next);
         _privacyService.SetEnabled(next);
+    }
+
+    private void ToggleNotifyEvents()
+    {
+        bool next = !NotifyEvents;
+        _settingsService.Update(s => s.NotifyEvents = next);
+        _calendarService.SetNotificationsEnabled(next);
     }
 
     private void ToggleStartup()
@@ -1325,6 +1436,8 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _batteryService.BatteryNotified -= OnBatteryNotified;
         _volumeService.VolumeNotified -= OnVolumeNotified;
         _privacyService.PrivacyChanged -= OnPrivacyChanged;
+        _calendarService.EventsChanged -= OnCalendarEventsChanged;
+        _calendarService.EventReminderTriggered -= OnEventReminderTriggered;
         _settingsService.SettingsChanged -= OnSettingsChanged;
     }
 }

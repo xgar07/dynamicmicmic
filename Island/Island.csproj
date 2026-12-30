@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\island.ico" />
+    <Resource Include="Resources\holidays.json" />
   </ItemGroup>
 
 </Project>

@@ -42,6 +42,8 @@ public partial class IslandWindow : Window
 
     private IntPtr _hwnd;
     private IntPtr _currentMonitor;
+    private double _currentMonitorLeftDip;
+    private double _currentMonitorTopDip;
     private double _currentMonitorWidthDip = 1280;
     private double _currentIdleLyricsWidth;
     private double _lastMeasuredTextWidth;
@@ -504,6 +506,8 @@ public partial class IslandWindow : Window
         double monitorLeftDip = mon.Left / scale;
         double monitorTopDip = mon.Top / scale;
         double monitorWidthDip = mon.Width / scale;
+        _currentMonitorLeftDip = monitorLeftDip;
+        _currentMonitorTopDip = monitorTopDip;
         _currentMonitorWidthDip = monitorWidthDip;
 
         double requiredWindowWidth = Math.Max(ExpandedWidth * 1.15 + 48, Math.Round(monitorWidthDip * 0.50) + 32);
@@ -519,5 +523,12 @@ public partial class IslandWindow : Window
         {
             UpdateAdaptiveLyricsAndWidth();
         }
+    }
+
+    public (double LeftDip, double TopDip) GetCalendarAnchorDip(double calendarWidthDip)
+    {
+        double left = _currentMonitorLeftDip + (_currentMonitorWidthDip - calendarWidthDip) / 2.0;
+        double top = _currentMonitorTopDip + 8 + PillBorder.ActualHeight + 6;
+        return (left, top);
     }
 }

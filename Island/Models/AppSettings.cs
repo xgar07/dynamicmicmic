@@ -70,6 +70,12 @@ public sealed class AppSettings
     [JsonPropertyName("showLyricsOnIdle")]
     public bool ShowLyricsOnIdle { get; set; } = true;
 
+    [JsonPropertyName("showCalendar")]
+    public bool ShowCalendar { get; set; } = true;
+
+    [JsonPropertyName("notifyEvents")]
+    public bool NotifyEvents { get; set; } = true;
+
     [JsonPropertyName("lyricsSources")]
     public List<LyricsSourceSetting> LyricsSources { get; set; } = CreateDefaultLyricsSources();
 
@@ -99,6 +105,8 @@ public sealed class AppSettings
         EnableMusic = EnableMusic,
         ShowTrackPopup = ShowTrackPopup,
         ShowLyricsOnIdle = ShowLyricsOnIdle,
+        ShowCalendar = ShowCalendar,
+        NotifyEvents = NotifyEvents,
         LyricsSources = LyricsSources.Select(s => new LyricsSourceSetting { Name = s.Name, Enabled = s.Enabled }).ToList()
     };
 }

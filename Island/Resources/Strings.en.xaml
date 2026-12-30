@@ -117,4 +117,24 @@
     <sys:String x:Key="MsgResetConfirm">Reset all settings back to default values?</sys:String>
     <sys:String x:Key="MsgResetDone">Settings reset to defaults.</sys:String>
     <sys:String x:Key="MsgOpenFolderError">Failed to open logs folder: {0}</sys:String>
+
+    <!-- Calendar & Agenda (Phase 5a) -->
+    <sys:String x:Key="TrayMenuShowCalendar">Show calendar &amp; agenda</sys:String>
+    <sys:String x:Key="TrayMenuNotifyEvents">Event reminders</sys:String>
+    <sys:String x:Key="SecShowCalendarTitle">Show calendar &amp; agenda</sys:String>
+    <sys:String x:Key="SecShowCalendarDesc">Show today's agenda and mini calendar button when hovered</sys:String>
+    <sys:String x:Key="SecNotifyEventsTitle">Agenda reminders</sys:String>
+    <sys:String x:Key="SecNotifyEventsDesc">Show a brief pop-up when an event time arrives</sys:String>
+    <sys:String x:Key="CalendarOpenTooltip">Open mini calendar</sys:String>
+    <sys:String x:Key="CalendarNoEventsToday">No events today</sys:String>
+    <sys:String x:Key="CalendarTodayBtn">Today</sys:String>
+    <sys:String x:Key="CalendarAddEventBtn">+ Add</sys:String>
+    <sys:String x:Key="CalendarSaveBtn">Save</sys:String>
+    <sys:String x:Key="CalendarCancelBtn">Cancel</sys:String>
+    <sys:String x:Key="CalendarTitlePlaceholder">Event title</sys:String>
+    <sys:String x:Key="CalendarTimePlaceholder">Time (HH:mm)</sys:String>
+    <sys:String x:Key="CalendarEditTooltip">Edit</sys:String>
+    <sys:String x:Key="CalendarDeleteTooltip">Delete</sys:String>
+    <sys:String x:Key="CalendarAllDay">All day</sys:String>
+    <sys:String x:Key="CalendarReminderLabel">Event Reminder</sys:String>
 </ResourceDictionary>

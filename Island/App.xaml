@@ -41,6 +41,14 @@
                           IsCheckable="True"
                           IsChecked="{Binding ShowLyricsOnIdle, Mode=OneWay}"
                           Command="{Binding ToggleShowLyricsOnIdleCommand}" />
+                <MenuItem Header="{DynamicResource TrayMenuShowCalendar}"
+                          IsCheckable="True"
+                          IsChecked="{Binding ShowCalendar, Mode=OneWay}"
+                          Command="{Binding ToggleShowCalendarCommand}" />
+                <MenuItem Header="{DynamicResource TrayMenuNotifyEvents}"
+                          IsCheckable="True"
+                          IsChecked="{Binding NotifyEvents, Mode=OneWay}"
+                          Command="{Binding ToggleNotifyEventsCommand}" />
                 <MenuItem Header="{DynamicResource TrayMenuStartWithWindows}"
                           IsCheckable="True"
                           IsChecked="{Binding IsStartWithWindows, Mode=OneWay}"
