@@ -99,6 +99,11 @@
     <sys:String x:Key="SecShowLyricsIdleTitle">Tampilkan lirik di pill idle</sys:String>
     <sys:String x:Key="SecShowLyricsIdleDesc">Menampilkan thumbnail kecil dan lirik berjalan saat musik diputar</sys:String>
     <sys:String x:Key="TrayMenuShowLyricsOnIdle">Tampilkan lirik di idle</sys:String>
+    <sys:String x:Key="SecLyricsSourcesTitle">Prioritas sumber lirik</sys:String>
+    <sys:String x:Key="SecLyricsSourcesDesc">Dicoba berurutan dari atas ke bawah saat lagu berganti</sys:String>
+    <sys:String x:Key="MoveUpTooltip">Naikkan prioritas</sys:String>
+    <sys:String x:Key="MoveDownTooltip">Turunkan prioritas</sys:String>
+    <sys:String x:Key="LyricsSourceTooltipFormat">Sumber lirik: {0}</sys:String>
 
     <sys:String x:Key="AboutDescription">Dynamic Island ringan untuk Windows 10/11, dirancang hemat CPU dan RAM.</sys:String>
     <sys:String x:Key="AboutVersionLabel">Versi</sys:String>

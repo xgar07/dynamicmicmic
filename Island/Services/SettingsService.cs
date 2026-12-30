@@ -219,6 +219,44 @@ public sealed class SettingsService : IDisposable
                 settings.AccentColor = "#00E5FF";
             }
         }
+
+        NormalizeLyricsSources(settings);
+    }
+
+    private static void NormalizeLyricsSources(AppSettings settings)
+    {
+        List<LyricsSourceSetting> defaults = AppSettings.CreateDefaultLyricsSources();
+        var validNames = new HashSet<string>(defaults.Select(d => d.Name), StringComparer.OrdinalIgnoreCase);
+
+        if (settings.LyricsSources is null || settings.LyricsSources.Count == 0)
+        {
+            settings.LyricsSources = defaults;
+            return;
+        }
+
+        var cleaned = new List<LyricsSourceSetting>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (LyricsSourceSetting item in settings.LyricsSources)
+        {
+            if (item is null || string.IsNullOrWhiteSpace(item.Name) || !validNames.Contains(item.Name) || !seen.Add(item.Name))
+            {
+                continue;
+            }
+
+            string canonical = defaults.First(d => string.Equals(d.Name, item.Name, StringComparison.OrdinalIgnoreCase)).Name;
+            cleaned.Add(new LyricsSourceSetting { Name = canonical, Enabled = item.Enabled });
+        }
+
+        foreach (LyricsSourceSetting def in defaults)
+        {
+            if (seen.Add(def.Name))
+            {
+                cleaned.Add(def);
+            }
+        }
+
+        settings.LyricsSources = cleaned;
     }
 
     public void Dispose()

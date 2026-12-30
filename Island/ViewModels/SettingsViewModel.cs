@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -62,6 +63,11 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         ImportCommand = new RelayCommand(ImportSettings);
         ResetCommand = new RelayCommand(ResetToDefaults);
         OpenLogsFolderCommand = new RelayCommand(OpenLogsFolder);
+        MoveLyricsSourceUpCommand = new RelayCommand(p => MoveLyricsSource(p as LyricsSourceItemViewModel, -1));
+        MoveLyricsSourceDownCommand = new RelayCommand(p => MoveLyricsSource(p as LyricsSourceItemViewModel, 1));
+
+        LyricsSources = new ObservableCollection<LyricsSourceItemViewModel>();
+        SyncLyricsSourcesFromSettings();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -72,6 +78,10 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ImportCommand { get; }
     public ICommand ResetCommand { get; }
     public ICommand OpenLogsFolderCommand { get; }
+    public ICommand MoveLyricsSourceUpCommand { get; }
+    public ICommand MoveLyricsSourceDownCommand { get; }
+
+    public ObservableCollection<LyricsSourceItemViewModel> LyricsSources { get; }
 
     public int SelectedTabIndex
     {
@@ -505,7 +515,50 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     private void OnSettingsChanged(object? sender, AppSettings e)
     {
         // Sinkronkan seluruh binding saat pengaturan diubah dari tray atau impor/reset
+        SyncLyricsSourcesFromSettings();
         OnPropertyChanged(string.Empty);
+    }
+
+    private void SyncLyricsSourcesFromSettings()
+    {
+        LyricsSources.Clear();
+        List<LyricsSourceSetting> list = _settingsService.Current.LyricsSources;
+        for (int i = 0; i < list.Count; i++)
+        {
+            LyricsSourceSetting item = list[i];
+            LyricsSources.Add(new LyricsSourceItemViewModel(
+                item.Name,
+                item.Enabled,
+                canMoveUp: i > 0,
+                canMoveDown: i < list.Count - 1,
+                onToggle: SaveLyricsSourcesOrder));
+        }
+    }
+
+    private void MoveLyricsSource(LyricsSourceItemViewModel? item, int delta)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        int oldIndex = LyricsSources.IndexOf(item);
+        int newIndex = oldIndex + delta;
+        if (oldIndex < 0 || newIndex < 0 || newIndex >= LyricsSources.Count)
+        {
+            return;
+        }
+
+        LyricsSources.Move(oldIndex, newIndex);
+        SaveLyricsSourcesOrder();
+    }
+
+    private void SaveLyricsSourcesOrder()
+    {
+        List<LyricsSourceSetting> updated = LyricsSources
+            .Select(s => new LyricsSourceSetting { Name = s.Name, Enabled = s.Enabled })
+            .ToList();
+        _settingsService.Update(s => s.LyricsSources = updated);
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
@@ -520,5 +573,48 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
         _disposed = true;
         _settingsService.SettingsChanged -= OnSettingsChanged;
+    }
+}
+
+/// <summary>
+/// Item tampilan satu baris sumber lirik pada halaman pengaturan Musik.
+/// </summary>
+public sealed class LyricsSourceItemViewModel : INotifyPropertyChanged
+{
+    private readonly Action _onToggle;
+    private bool _enabled;
+
+    public LyricsSourceItemViewModel(
+        string name,
+        bool enabled,
+        bool canMoveUp,
+        bool canMoveDown,
+        Action onToggle)
+    {
+        Name = name;
+        _enabled = enabled;
+        CanMoveUp = canMoveUp;
+        CanMoveDown = canMoveDown;
+        _onToggle = onToggle;
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public string Name { get; }
+    public bool CanMoveUp { get; }
+    public bool CanMoveDown { get; }
+
+    public bool Enabled
+    {
+        get => _enabled;
+        set
+        {
+            if (_enabled != value)
+            {
+                _enabled = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Enabled)));
+                _onToggle();
+            }
+        }
     }
 }

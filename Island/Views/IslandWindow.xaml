@@ -138,6 +138,7 @@
                     <!-- 1b. Mode Lirik Idle (saat media aktif & ShowLyricsOnIdle = true) -->
                     <Grid Margin="6,0,10,0"
                           VerticalAlignment="Center"
+                          ToolTip="{Binding IdleLyricsTooltip}"
                           Visibility="{Binding ShowIdleLyricsBar, Converter={StaticResource BoolToVis}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />

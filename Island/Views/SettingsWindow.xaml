@@ -514,6 +514,70 @@
                             </Grid>
                         </StackPanel>
                     </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}" IsEnabled="{Binding EnableMusic}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource SecLyricsSourcesTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource SecLyricsSourcesDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,10" />
+
+                            <ItemsControl ItemsSource="{Binding LyricsSources}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource SettingsControlBgBrush}"
+                                                BorderBrush="{DynamicResource SettingsBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="7"
+                                                Padding="10,7"
+                                                Margin="0,0,0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <CheckBox Grid.Column="0"
+                                                          IsChecked="{Binding Enabled}"
+                                                          VerticalAlignment="Center"
+                                                          Margin="0,0,10,0"
+                                                          Cursor="Hand" />
+
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding Name}"
+                                                           FontSize="12.5"
+                                                           FontWeight="Medium"
+                                                           VerticalAlignment="Center" />
+
+                                                <Button Grid.Column="2"
+                                                        Content="▲"
+                                                        Width="28"
+                                                        Height="24"
+                                                        Padding="0"
+                                                        Margin="0,0,4,0"
+                                                        Style="{StaticResource FlatActionButtonStyle}"
+                                                        ToolTip="{DynamicResource MoveUpTooltip}"
+                                                        IsEnabled="{Binding CanMoveUp}"
+                                                        Command="{Binding DataContext.MoveLyricsSourceUpCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
+
+                                                <Button Grid.Column="3"
+                                                        Content="▼"
+                                                        Width="28"
+                                                        Height="24"
+                                                        Padding="0"
+                                                        Style="{StaticResource FlatActionButtonStyle}"
+                                                        ToolTip="{DynamicResource MoveDownTooltip}"
+                                                        IsEnabled="{Binding CanMoveDown}"
+                                                        Command="{Binding DataContext.MoveLyricsSourceDownCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <!-- TAB 4: TENTANG -->

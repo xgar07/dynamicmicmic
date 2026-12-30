@@ -339,6 +339,10 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    public string? IdleLyricsTooltip => ShowIdleLyricsBar && _currentLyrics.HasSyncedLyrics && !string.IsNullOrWhiteSpace(_currentLyrics.SourceName)
+        ? string.Format(LocalizationService.GetString("LyricsSourceTooltipFormat"), _currentLyrics.SourceName)
+        : null;
+
     public double MediaProgress
     {
         get => _mediaProgress;
@@ -1005,6 +1009,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
             }
 
             _currentLyrics = result;
+            OnPropertyChanged(nameof(IdleLyricsTooltip));
             SyncLyricDisplayAndSchedule();
         });
     }
@@ -1049,6 +1054,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _lyricsCts = null;
         _lyricsTrackKey = string.Empty;
         _currentLyrics = LyricsResult.Empty;
+        OnPropertyChanged(nameof(IdleLyricsTooltip));
         IsInstrumentalBreak = false;
         IdleLyricText = string.Empty;
         ReleaseIdleThumbnail();

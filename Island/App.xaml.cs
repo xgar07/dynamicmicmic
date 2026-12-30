@@ -64,7 +64,7 @@ public partial class App : Application
         _startupService = new StartupService(_logger);
         _fullscreenWatcher = new FullscreenWatcher(_logger);
         _mediaService = new MediaService(_logger);
-        _lyricsService = new LyricsService(_logger);
+        _lyricsService = new LyricsService(_settingsService, _logger);
         _batteryService = new BatteryService(_logger);
         _volumeService = new VolumeService(_logger);
         _privacyService = new PrivacyIndicatorService(_logger);

@@ -99,6 +99,11 @@
     <sys:String x:Key="SecShowLyricsIdleTitle">Show lyrics on idle pill</sys:String>
     <sys:String x:Key="SecShowLyricsIdleDesc">Show small album art and synced lyrics while music plays</sys:String>
     <sys:String x:Key="TrayMenuShowLyricsOnIdle">Show lyrics on idle</sys:String>
+    <sys:String x:Key="SecLyricsSourcesTitle">Lyrics source priority</sys:String>
+    <sys:String x:Key="SecLyricsSourcesDesc">Tried sequentially from top to bottom when track changes</sys:String>
+    <sys:String x:Key="MoveUpTooltip">Move up</sys:String>
+    <sys:String x:Key="MoveDownTooltip">Move down</sys:String>
+    <sys:String x:Key="LyricsSourceTooltipFormat">Lyrics source: {0}</sys:String>
 
     <sys:String x:Key="AboutDescription">Lightweight Dynamic Island for Windows 10/11, built for low CPU and RAM usage.</sys:String>
     <sys:String x:Key="AboutVersionLabel">Version</sys:String>

@@ -3,6 +3,18 @@ using System.Text.Json.Serialization;
 namespace Island.Models;
 
 /// <summary>
+/// Konfigurasi satu sumber lirik beserta status aktif dan urutannya.
+/// </summary>
+public sealed class LyricsSourceSetting
+{
+    [JsonPropertyName("nama")]
+    public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("aktif")]
+    public bool Enabled { get; set; } = true;
+}
+
+/// <summary>
 /// Model pengaturan aplikasi yang disimpan di %AppData%\Island\settings.json.
 /// </summary>
 public sealed class AppSettings
@@ -58,6 +70,16 @@ public sealed class AppSettings
     [JsonPropertyName("showLyricsOnIdle")]
     public bool ShowLyricsOnIdle { get; set; } = true;
 
+    [JsonPropertyName("lyricsSources")]
+    public List<LyricsSourceSetting> LyricsSources { get; set; } = CreateDefaultLyricsSources();
+
+    public static List<LyricsSourceSetting> CreateDefaultLyricsSources() => new()
+    {
+        new LyricsSourceSetting { Name = "LRCLIB", Enabled = true },
+        new LyricsSourceSetting { Name = "LyricsPlus", Enabled = true },
+        new LyricsSourceSetting { Name = "LrcApi (KuGou)", Enabled = true }
+    };
+
     public AppSettings Clone() => new()
     {
         Language = Language,
@@ -76,6 +98,7 @@ public sealed class AppSettings
         NotifyMicCamera = NotifyMicCamera,
         EnableMusic = EnableMusic,
         ShowTrackPopup = ShowTrackPopup,
-        ShowLyricsOnIdle = ShowLyricsOnIdle
+        ShowLyricsOnIdle = ShowLyricsOnIdle,
+        LyricsSources = LyricsSources.Select(s => new LyricsSourceSetting { Name = s.Name, Enabled = s.Enabled }).ToList()
     };
 }
