@@ -70,6 +70,7 @@ public sealed class CalendarViewModel : INotifyPropertyChanged, IDisposable
         });
         SaveEditorCommand = new RelayCommand(SaveEditor, () => !string.IsNullOrWhiteSpace(DraftTitle));
         CancelEditorCommand = new RelayCommand(CloseEditor);
+        DeleteEditingCommand = new RelayCommand(DeleteEditing, () => _editingEventId is not null);
 
         _calendarService.EventsChanged += OnEventsChanged;
         _settingsService.SettingsChanged += OnSettingsChanged;
@@ -94,6 +95,7 @@ public sealed class CalendarViewModel : INotifyPropertyChanged, IDisposable
     public ICommand DeleteEventCommand { get; }
     public ICommand SaveEditorCommand { get; }
     public ICommand CancelEditorCommand { get; }
+    public ICommand DeleteEditingCommand { get; }
 
     public string MonthYearTitle => _displayMonth.ToString("MMMM yyyy", _localizationService.CurrentCulture);
     public string SelectedDateLabel => _selectedDate.ToString("dddd, dd MMM yyyy", _localizationService.CurrentCulture);
@@ -103,6 +105,37 @@ public sealed class CalendarViewModel : INotifyPropertyChanged, IDisposable
 
     public bool HasSelectedHoliday => !string.IsNullOrWhiteSpace(SelectedHolidayName);
     public bool HasNoSelectedEvents => SelectedDateEvents.Count == 0;
+    public bool IsEditingExisting => _editingEventId is not null;
+
+    public string? NearestHolidayText
+    {
+        get
+        {
+            string lang = _settingsService.Current.Language;
+            CultureInfo culture = _localizationService.CurrentCulture;
+            DateTime start = _selectedDate.Date;
+
+            for (int offset = 0; offset <= 60; offset++)
+            {
+                DateTime d = start.AddDays(offset);
+                string? name = _calendarService.GetHolidayName(d, lang);
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    if (offset == 0)
+                    {
+                        return string.Format(LocalizationService.GetString("CalendarNearestHolidayToday"), name);
+                    }
+
+                    string dateStr = d.ToString("ddd, d MMM", culture);
+                    return string.Format(LocalizationService.GetString("CalendarNearestHolidayFormat"), name, dateStr, offset);
+                }
+            }
+
+            return null;
+        }
+    }
+
+    public bool HasNearestHoliday => !string.IsNullOrWhiteSpace(NearestHolidayText);
 
     public bool IsEditorOpen
     {
@@ -179,6 +212,7 @@ public sealed class CalendarViewModel : INotifyPropertyChanged, IDisposable
         _editingEventId = null;
         DraftTitle = string.Empty;
         DraftTime = string.Empty;
+        OnPropertyChanged(nameof(IsEditingExisting));
         IsEditorOpen = true;
     }
 
@@ -187,7 +221,18 @@ public sealed class CalendarViewModel : INotifyPropertyChanged, IDisposable
         _editingEventId = item.Id;
         DraftTitle = item.Title;
         DraftTime = item.RawTime ?? string.Empty;
+        OnPropertyChanged(nameof(IsEditingExisting));
         IsEditorOpen = true;
+    }
+
+    private void DeleteEditing()
+    {
+        if (_editingEventId is not null)
+        {
+            _calendarService.DeleteEvent(_editingEventId);
+        }
+
+        CloseEditor();
     }
 
     private void SaveEditor()
@@ -263,10 +308,10 @@ public sealed class CalendarViewModel : INotifyPropertyChanged, IDisposable
     private void RefreshSelectedDateDetails()
     {
         SelectedDateEvents.Clear();
-        foreach (CalendarEvent ev in _calendarService.GetEventsForDate(_selectedDate))
+        foreach (CalendarEvent ev in _calendarService.GetEventsForDate(_selectedDate).Take(3))
         {
             string displayTime = string.IsNullOrWhiteSpace(ev.Time)
-                ? LocalizationService.GetString("CalendarAllDay")
+                ? "•"
                 : ev.Time;
             SelectedDateEvents.Add(new CalendarEventItemViewModel(ev.Id, ev.Title, ev.Time, displayTime));
         }
@@ -274,6 +319,8 @@ public sealed class CalendarViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(SelectedDateLabel));
         OnPropertyChanged(nameof(SelectedHolidayName));
         OnPropertyChanged(nameof(HasSelectedHoliday));
+        OnPropertyChanged(nameof(NearestHolidayText));
+        OnPropertyChanged(nameof(HasNearestHoliday));
         OnPropertyChanged(nameof(HasNoSelectedEvents));
     }
 

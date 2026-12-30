@@ -137,4 +137,6 @@
     <sys:String x:Key="CalendarDeleteTooltip">Delete</sys:String>
     <sys:String x:Key="CalendarAllDay">All day</sys:String>
     <sys:String x:Key="CalendarReminderLabel">Event Reminder</sys:String>
+    <sys:String x:Key="CalendarNearestHolidayToday">Holiday: {0} (today)</sys:String>
+    <sys:String x:Key="CalendarNearestHolidayFormat">Holiday: {0} - {1} ({2}d left)</sys:String>
 </ResourceDictionary>

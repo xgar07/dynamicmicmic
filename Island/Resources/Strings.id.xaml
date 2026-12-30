@@ -137,4 +137,6 @@
     <sys:String x:Key="CalendarDeleteTooltip">Hapus</sys:String>
     <sys:String x:Key="CalendarAllDay">Sepanjang hari</sys:String>
     <sys:String x:Key="CalendarReminderLabel">Pengingat Agenda</sys:String>
+    <sys:String x:Key="CalendarNearestHolidayToday">Libur: {0} (hari ini)</sys:String>
+    <sys:String x:Key="CalendarNearestHolidayFormat">Libur: {0} - {1} ({2} hari lagi)</sys:String>
 </ResourceDictionary>
