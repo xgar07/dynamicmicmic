@@ -1,0 +1,512 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Input;
+using Island.Helpers;
+using Island.Models;
+using Island.Services;
+using Microsoft.Win32;
+
+namespace Island.ViewModels;
+
+/// <summary>
+/// ViewModel untuk jendela Pengaturan (dibuat hanya saat dibuka dan dibuang saat ditutup).
+/// </summary>
+public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
+{
+    private readonly SettingsService _settingsService;
+    private readonly StartupService _startupService;
+    private readonly LocalizationService _localizationService;
+    private readonly ThemeService _themeService;
+    private readonly PrivacyIndicatorService _privacyService;
+    private readonly LoggerService _logger;
+
+    private int _selectedTabIndex;
+    private bool _disposed;
+
+    public SettingsViewModel(
+        SettingsService settingsService,
+        StartupService startupService,
+        LocalizationService localizationService,
+        ThemeService themeService,
+        PrivacyIndicatorService privacyService,
+        LoggerService logger)
+    {
+        _settingsService = settingsService;
+        _startupService = startupService;
+        _localizationService = localizationService;
+        _themeService = themeService;
+        _privacyService = privacyService;
+        _logger = logger;
+
+        _settingsService.SettingsChanged += OnSettingsChanged;
+
+        SelectTabCommand = new RelayCommand(p =>
+        {
+            if (p is string s && int.TryParse(s, out int idx))
+            {
+                SelectedTabIndex = idx;
+            }
+        });
+        SelectAccentCommand = new RelayCommand(p =>
+        {
+            if (p is string hex)
+            {
+                SetAccentColor(hex);
+            }
+        });
+        ExportCommand = new RelayCommand(ExportSettings);
+        ImportCommand = new RelayCommand(ImportSettings);
+        ResetCommand = new RelayCommand(ResetToDefaults);
+        OpenLogsFolderCommand = new RelayCommand(OpenLogsFolder);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public ICommand SelectTabCommand { get; }
+    public ICommand SelectAccentCommand { get; }
+    public ICommand ExportCommand { get; }
+    public ICommand ImportCommand { get; }
+    public ICommand ResetCommand { get; }
+    public ICommand OpenLogsFolderCommand { get; }
+
+    public int SelectedTabIndex
+    {
+        get => _selectedTabIndex;
+        set
+        {
+            if (_selectedTabIndex != value)
+            {
+                _selectedTabIndex = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsGeneralTab));
+                OnPropertyChanged(nameof(IsAppearanceTab));
+                OnPropertyChanged(nameof(IsBehaviorTab));
+                OnPropertyChanged(nameof(IsMusicTab));
+                OnPropertyChanged(nameof(IsAboutTab));
+            }
+        }
+    }
+
+    public bool IsGeneralTab => _selectedTabIndex == 0;
+    public bool IsAppearanceTab => _selectedTabIndex == 1;
+    public bool IsBehaviorTab => _selectedTabIndex == 2;
+    public bool IsMusicTab => _selectedTabIndex == 3;
+    public bool IsAboutTab => _selectedTabIndex == 4;
+
+    // Umum
+    public bool IsIndonesian
+    {
+        get => _settingsService.Current.Language == "id";
+        set
+        {
+            if (value && _settingsService.Current.Language != "id")
+            {
+                SetLanguage("id");
+            }
+        }
+    }
+
+    public bool IsEnglish
+    {
+        get => _settingsService.Current.Language == "en";
+        set
+        {
+            if (value && _settingsService.Current.Language != "en")
+            {
+                SetLanguage("en");
+            }
+        }
+    }
+
+    public bool StartWithWindows
+    {
+        get => _settingsService.Current.StartWithWindows;
+        set
+        {
+            if (_settingsService.Current.StartWithWindows == value)
+            {
+                return;
+            }
+
+            if (_startupService.SetEnabled(value))
+            {
+                _settingsService.Update(s => s.StartWithWindows = value);
+            }
+            else
+            {
+                OnPropertyChanged();
+                MessageBox.Show(
+                    LocalizationService.GetString("StartupErrorMessage"),
+                    LocalizationService.GetString("AppTitle"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+        }
+    }
+
+    public bool IsPrimaryMonitor
+    {
+        get => _settingsService.Current.MonitorMode == "primary";
+        set
+        {
+            if (value && _settingsService.Current.MonitorMode != "primary")
+            {
+                _settingsService.Update(s => s.MonitorMode = "primary");
+            }
+        }
+    }
+
+    public bool IsCursorMonitor
+    {
+        get => _settingsService.Current.MonitorMode == "cursor";
+        set
+        {
+            if (value && _settingsService.Current.MonitorMode != "cursor")
+            {
+                _settingsService.Update(s => s.MonitorMode = "cursor");
+            }
+        }
+    }
+
+    // Tampilan
+    public bool IsThemeDark
+    {
+        get => _settingsService.Current.Theme == "dark";
+        set { if (value) SetTheme("dark"); }
+    }
+
+    public bool IsThemeLight
+    {
+        get => _settingsService.Current.Theme == "light";
+        set { if (value) SetTheme("light"); }
+    }
+
+    public bool IsThemeSystem
+    {
+        get => _settingsService.Current.Theme == "system";
+        set { if (value) SetTheme("system"); }
+    }
+
+    public string AccentColor => _settingsService.Current.AccentColor;
+    public bool IsAccentCyan => string.Equals(AccentColor, "#00E5FF", StringComparison.OrdinalIgnoreCase);
+    public bool IsAccentBlue => string.Equals(AccentColor, "#3B82F6", StringComparison.OrdinalIgnoreCase);
+    public bool IsAccentEmerald => string.Equals(AccentColor, "#10B981", StringComparison.OrdinalIgnoreCase);
+    public bool IsAccentViolet => string.Equals(AccentColor, "#8B5CF6", StringComparison.OrdinalIgnoreCase);
+    public bool IsAccentAmber => string.Equals(AccentColor, "#F59E0B", StringComparison.OrdinalIgnoreCase);
+    public bool IsAccentRose => string.Equals(AccentColor, "#F43F5E", StringComparison.OrdinalIgnoreCase);
+
+    public bool IsSizeSmall
+    {
+        get => _settingsService.Current.Size == "small";
+        set { if (value) _settingsService.Update(s => s.Size = "small"); }
+    }
+
+    public bool IsSizeMedium
+    {
+        get => _settingsService.Current.Size == "medium";
+        set { if (value) _settingsService.Update(s => s.Size = "medium"); }
+    }
+
+    public bool IsSizeLarge
+    {
+        get => _settingsService.Current.Size == "large";
+        set { if (value) _settingsService.Update(s => s.Size = "large"); }
+    }
+
+    public int AnimationDurationMs
+    {
+        get => _settingsService.Current.AnimationDurationMs;
+        set
+        {
+            if (_settingsService.Current.AnimationDurationMs != value)
+            {
+                _settingsService.Update(s => s.AnimationDurationMs = value);
+                OnPropertyChanged(nameof(AnimationDurationLabel));
+            }
+        }
+    }
+
+    public string AnimationDurationLabel => $"{AnimationDurationMs} ms";
+
+    public bool PowerSaver
+    {
+        get => _settingsService.Current.PowerSaver;
+        set
+        {
+            if (_settingsService.Current.PowerSaver != value)
+            {
+                _settingsService.Update(s => s.PowerSaver = value);
+                OnPropertyChanged(nameof(CanEditAnimationDuration));
+            }
+        }
+    }
+
+    public bool CanEditAnimationDuration => !PowerSaver;
+
+    // Perilaku
+    public int CollapseDelayMs
+    {
+        get => _settingsService.Current.CollapseDelayMs;
+        set
+        {
+            if (_settingsService.Current.CollapseDelayMs != value)
+            {
+                _settingsService.Update(s => s.CollapseDelayMs = value);
+                OnPropertyChanged(nameof(CollapseDelayLabel));
+            }
+        }
+    }
+
+    public string CollapseDelayLabel => $"{CollapseDelayMs} ms";
+
+    public bool ShowClockWhenIdle
+    {
+        get => _settingsService.Current.ShowClockWhenIdle;
+        set
+        {
+            if (_settingsService.Current.ShowClockWhenIdle != value)
+            {
+                _settingsService.Update(s => s.ShowClockWhenIdle = value);
+            }
+        }
+    }
+
+    public bool HideOnFullscreen
+    {
+        get => _settingsService.Current.HideOnFullscreen;
+        set
+        {
+            if (_settingsService.Current.HideOnFullscreen != value)
+            {
+                _settingsService.Update(s => s.HideOnFullscreen = value);
+            }
+        }
+    }
+
+    public bool NotifyBattery
+    {
+        get => _settingsService.Current.NotifyBattery;
+        set
+        {
+            if (_settingsService.Current.NotifyBattery != value)
+            {
+                _settingsService.Update(s => s.NotifyBattery = value);
+            }
+        }
+    }
+
+    public bool NotifyVolume
+    {
+        get => _settingsService.Current.NotifyVolume;
+        set
+        {
+            if (_settingsService.Current.NotifyVolume != value)
+            {
+                _settingsService.Update(s => s.NotifyVolume = value);
+            }
+        }
+    }
+
+    public bool NotifyMicCamera
+    {
+        get => _settingsService.Current.NotifyMicCamera;
+        set
+        {
+            if (_settingsService.Current.NotifyMicCamera != value)
+            {
+                _settingsService.Update(s => s.NotifyMicCamera = value);
+                _privacyService.SetEnabled(value);
+            }
+        }
+    }
+
+    // Musik
+    public bool EnableMusic
+    {
+        get => _settingsService.Current.EnableMusic;
+        set
+        {
+            if (_settingsService.Current.EnableMusic != value)
+            {
+                _settingsService.Update(s => s.EnableMusic = value);
+            }
+        }
+    }
+
+    public bool ShowTrackPopup
+    {
+        get => _settingsService.Current.ShowTrackPopup;
+        set
+        {
+            if (_settingsService.Current.ShowTrackPopup != value)
+            {
+                _settingsService.Update(s => s.ShowTrackPopup = value);
+            }
+        }
+    }
+
+    // Tentang
+    public string AppVersion => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
+    public string SettingsFilePath => _settingsService.SettingsFilePath;
+
+    private void SetLanguage(string language)
+    {
+        _localizationService.ApplyLanguage(language);
+        _settingsService.Update(s => s.Language = language);
+    }
+
+    private void SetTheme(string theme)
+    {
+        if (_settingsService.Current.Theme == theme)
+        {
+            return;
+        }
+
+        _themeService.ApplyTheme(theme, _settingsService.Current.AccentColor);
+        _settingsService.Update(s => s.Theme = theme);
+    }
+
+    private void SetAccentColor(string hex)
+    {
+        if (string.Equals(_settingsService.Current.AccentColor, hex, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _themeService.ApplyTheme(_settingsService.Current.Theme, hex);
+        _settingsService.Update(s => s.AccentColor = hex);
+    }
+
+    private void ExportSettings()
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = "JSON (*.json)|*.json",
+            FileName = "island-settings.json",
+            DefaultExt = ".json"
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            _settingsService.ExportToFile(dialog.FileName);
+            MessageBox.Show(
+                LocalizationService.GetString("MsgExportSuccess"),
+                LocalizationService.GetString("SettingsWindowTitle"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Gagal mengekspor pengaturan", ex);
+            string msg = string.Format(LocalizationService.GetString("MsgExportError"), ex.Message);
+            MessageBox.Show(msg, LocalizationService.GetString("SettingsWindowTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ImportSettings()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "JSON (*.json)|*.json",
+            DefaultExt = ".json"
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        if (!_settingsService.TryImportFromFile(dialog.FileName))
+        {
+            MessageBox.Show(
+                LocalizationService.GetString("MsgImportInvalid"),
+                LocalizationService.GetString("SettingsWindowTitle"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        ApplySideEffectsFromCurrentSettings();
+        MessageBox.Show(
+            LocalizationService.GetString("MsgImportSuccess"),
+            LocalizationService.GetString("SettingsWindowTitle"),
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+    }
+
+    private void ResetToDefaults()
+    {
+        MessageBoxResult confirm = MessageBox.Show(
+            LocalizationService.GetString("MsgResetConfirm"),
+            LocalizationService.GetString("SettingsWindowTitle"),
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (confirm != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        _settingsService.ResetToDefaults();
+        ApplySideEffectsFromCurrentSettings();
+
+        MessageBox.Show(
+            LocalizationService.GetString("MsgResetDone"),
+            LocalizationService.GetString("SettingsWindowTitle"),
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+    }
+
+    private void ApplySideEffectsFromCurrentSettings()
+    {
+        AppSettings s = _settingsService.Current;
+        _localizationService.ApplyLanguage(s.Language);
+        _themeService.ApplyTheme(s.Theme, s.AccentColor);
+        _privacyService.SetEnabled(s.NotifyMicCamera);
+        _ = _startupService.SetEnabled(s.StartWithWindows);
+    }
+
+    private void OpenLogsFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(_logger.LogDirectory);
+            Process.Start(new ProcessStartInfo("explorer.exe", _logger.LogDirectory) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Gagal membuka folder log", ex);
+            string msg = string.Format(LocalizationService.GetString("MsgOpenFolderError"), ex.Message);
+            MessageBox.Show(msg, LocalizationService.GetString("SettingsWindowTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnSettingsChanged(object? sender, AppSettings e)
+    {
+        // Sinkronkan seluruh binding saat pengaturan diubah dari tray atau impor/reset
+        OnPropertyChanged(string.Empty);
+    }
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _settingsService.SettingsChanged -= OnSettingsChanged;
+    }
+}

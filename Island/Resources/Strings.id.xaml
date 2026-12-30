@@ -1,0 +1,112 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:String x:Key="AppTitle">Island</sys:String>
+    <sys:String x:Key="TrayTooltip">Island - Dynamic Island untuk Windows</sys:String>
+    <sys:String x:Key="TrayMenuSettings">Pengaturan...</sys:String>
+    <sys:String x:Key="TrayMenuMonitor">Monitor</sys:String>
+    <sys:String x:Key="TrayMenuMonitorPrimary">Tampilkan di monitor utama</sys:String>
+    <sys:String x:Key="TrayMenuMonitorCursor">Ikuti kursor</sys:String>
+    <sys:String x:Key="TrayMenuStartWithWindows">Mulai bersama Windows</sys:String>
+    <sys:String x:Key="TrayMenuExit">Keluar</sys:String>
+    <sys:String x:Key="ExpandedStatusReady">Siap • Hover atau klik</sys:String>
+    <sys:String x:Key="SettingsPlaceholderTitle">Pengaturan Island</sys:String>
+    <sys:String x:Key="SettingsPlaceholderMessage">Jendela pengaturan lengkap akan hadir di Fase 4.&#x0a;&#x0a;File konfigurasi saat ini disimpan di:&#x0a;{0}</sys:String>
+    <sys:String x:Key="AlreadyRunningTitle">Island Sudah Berjalan</sys:String>
+    <sys:String x:Key="AlreadyRunningMessage">Aplikasi Island sudah aktif di System Tray.</sys:String>
+    <sys:String x:Key="StartupErrorMessage">Gagal mengubah pengaturan Mulai bersama Windows. Cek log untuk detail.</sys:String>
+    <sys:String x:Key="MediaUnknownTitle">Judul tidak diketahui</sys:String>
+    <sys:String x:Key="MediaUnknownArtist">Artis tidak diketahui</sys:String>
+    <sys:String x:Key="MediaNowPlaying">Sedang diputar</sys:String>
+    <sys:String x:Key="MediaPaused">Dijeda</sys:String>
+    <sys:String x:Key="MediaPrevTooltip">Lagu sebelumnya</sys:String>
+    <sys:String x:Key="MediaPlayTooltip">Putar</sys:String>
+    <sys:String x:Key="MediaPauseTooltip">Jeda</sys:String>
+    <sys:String x:Key="MediaNextTooltip">Lagu berikutnya</sys:String>
+    <sys:String x:Key="TrayMenuNotifications">Notifikasi</sys:String>
+    <sys:String x:Key="TrayMenuNotifyBattery">Notifikasi baterai</sys:String>
+    <sys:String x:Key="TrayMenuNotifyVolume">Notifikasi volume</sys:String>
+    <sys:String x:Key="TrayMenuNotifyMicCamera">Indikator mic &amp; kamera</sys:String>
+    <sys:String x:Key="BatteryCharging">Mengisi daya</sys:String>
+    <sys:String x:Key="BatteryDischarging">Menggunakan baterai</sys:String>
+    <sys:String x:Key="BatteryLowWarning">Baterai lemah</sys:String>
+    <sys:String x:Key="BatteryCriticalWarning">Baterai hampir habis</sys:String>
+    <sys:String x:Key="BatteryFull">Baterai penuh</sys:String>
+    <sys:String x:Key="VolumeLabel">Volume</sys:String>
+    <sys:String x:Key="VolumeMuted">Suara dibisukan</sys:String>
+    <sys:String x:Key="PrivacyMicAndCam">Mic &amp; Kamera aktif</sys:String>
+    <sys:String x:Key="PrivacyMicActive">Mikrofon aktif</sys:String>
+    <sys:String x:Key="PrivacyCamActive">Kamera aktif</sys:String>
+
+    <!-- Jendela Pengaturan -->
+    <sys:String x:Key="SettingsWindowTitle">Pengaturan Island</sys:String>
+    <sys:String x:Key="SettingsSubtitle">Ringan &amp; hemat daya</sys:String>
+    <sys:String x:Key="NavGeneral">Umum</sys:String>
+    <sys:String x:Key="NavAppearance">Tampilan</sys:String>
+    <sys:String x:Key="NavBehavior">Perilaku</sys:String>
+    <sys:String x:Key="NavMusic">Musik</sys:String>
+    <sys:String x:Key="NavAbout">Tentang</sys:String>
+
+    <sys:String x:Key="SecLanguageTitle">Bahasa</sys:String>
+    <sys:String x:Key="SecLanguageDesc">Berlaku langsung tanpa restart aplikasi</sys:String>
+    <sys:String x:Key="LangIndonesian">Indonesia</sys:String>
+    <sys:String x:Key="LangEnglish">English</sys:String>
+
+    <sys:String x:Key="SecStartupTitle">Mulai bersama Windows</sys:String>
+    <sys:String x:Key="SecStartupDesc">Jalankan Island otomatis saat login Windows</sys:String>
+
+    <sys:String x:Key="SecMonitorTitle">Monitor tampil</sys:String>
+    <sys:String x:Key="SecMonitorDesc">Pilih posisi layar tempat pill muncul</sys:String>
+
+    <sys:String x:Key="SecBackupTitle">Cadangkan &amp; Pulihkan</sys:String>
+    <sys:String x:Key="SecBackupDesc">Ekspor atau impor konfigurasi file JSON</sys:String>
+    <sys:String x:Key="BtnExport">Ekspor JSON</sys:String>
+    <sys:String x:Key="BtnImport">Impor JSON</sys:String>
+    <sys:String x:Key="BtnResetDefault">Reset ke default</sys:String>
+
+    <sys:String x:Key="SecThemeTitle">Tema tampilan</sys:String>
+    <sys:String x:Key="SecThemeDesc">Atur nuansa jendela dan pill secara langsung</sys:String>
+    <sys:String x:Key="ThemeDark">Gelap</sys:String>
+    <sys:String x:Key="ThemeLight">Terang</sys:String>
+    <sys:String x:Key="ThemeSystem">Ikuti sistem</sys:String>
+
+    <sys:String x:Key="SecAccentTitle">Warna aksen</sys:String>
+    <sys:String x:Key="SecAccentDesc">Warna sorotan untuk indikator dan progress bar</sys:String>
+
+    <sys:String x:Key="SecSizeTitle">Ukuran island</sys:String>
+    <sys:String x:Key="SecSizeDesc">Sesuaikan lebar dan tinggi pill</sys:String>
+    <sys:String x:Key="SizeSmall">Kecil</sys:String>
+    <sys:String x:Key="SizeMedium">Sedang</sys:String>
+    <sys:String x:Key="SizeLarge">Besar</sys:String>
+
+    <sys:String x:Key="SecAnimDurationTitle">Durasi animasi</sys:String>
+    <sys:String x:Key="SecAnimDurationDesc">Kecepatan transisi mengembang/mengecil</sys:String>
+    <sys:String x:Key="SecPowerSaverTitle">Mode Hemat</sys:String>
+    <sys:String x:Key="SecPowerSaverDesc">Matikan semua animasi Storyboard agar CPU/GPU lebih hemat</sys:String>
+
+    <sys:String x:Key="SecCollapseDelayTitle">Delay mengecil</sys:String>
+    <sys:String x:Key="SecCollapseDelayDesc">Jeda sebelum pill mengecil setelah kursor keluar</sys:String>
+    <sys:String x:Key="SecShowClockIdleTitle">Tampilkan jam saat idle</sys:String>
+    <sys:String x:Key="SecShowClockIdleDesc">Jika mati, pill tampil minimalis saat idle</sys:String>
+    <sys:String x:Key="SecHideFullscreenTitle">Sembunyikan saat fullscreen</sys:String>
+    <sys:String x:Key="SecHideFullscreenDesc">Otomatis sembunyi saat game atau video layar penuh aktif</sys:String>
+    <sys:String x:Key="SecSystemNotificationsTitle">Notifikasi sistem</sys:String>
+
+    <sys:String x:Key="SecEnableMusicTitle">Aktifkan kontrol musik</sys:String>
+    <sys:String x:Key="SecEnableMusicDesc">Baca media yang sedang diputar lewat Windows Media Control</sys:String>
+    <sys:String x:Key="SecTrackPopupTitle">Pop-up otomatis saat lagu berganti</sys:String>
+    <sys:String x:Key="SecTrackPopupDesc">Tampilkan judul dan artis selama 3 detik saat lagu baru diputar</sys:String>
+
+    <sys:String x:Key="AboutDescription">Dynamic Island ringan untuk Windows 10/11, dirancang hemat CPU dan RAM.</sys:String>
+    <sys:String x:Key="AboutVersionLabel">Versi</sys:String>
+    <sys:String x:Key="AboutConfigLocation">Lokasi pengaturan</sys:String>
+    <sys:String x:Key="BtnOpenLogsFolder">Buka folder log</sys:String>
+
+    <sys:String x:Key="MsgExportSuccess">Pengaturan berhasil diekspor.</sys:String>
+    <sys:String x:Key="MsgExportError">Gagal mengekspor pengaturan: {0}</sys:String>
+    <sys:String x:Key="MsgImportSuccess">Pengaturan berhasil diimpor dan diterapkan.</sys:String>
+    <sys:String x:Key="MsgImportInvalid">File pengaturan tidak valid atau rusak. Pengaturan sebelumnya dipertahankan (atau dikembalikan ke default jika diperlukan).</sys:String>
+    <sys:String x:Key="MsgResetConfirm">Kembalikan semua pengaturan ke nilai default?</sys:String>
+    <sys:String x:Key="MsgResetDone">Pengaturan dikembalikan ke default.</sys:String>
+    <sys:String x:Key="MsgOpenFolderError">Gagal membuka folder log: {0}</sys:String>
+</ResourceDictionary>

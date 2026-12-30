@@ -1,0 +1,56 @@
+﻿<Application x:Class="Island.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tb="http://www.hardcodet.net/taskbar"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Resources/Strings.id.xaml" />
+                <ResourceDictionary Source="Resources/Theme.Dark.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <ContextMenu x:Key="TrayContextMenu">
+                <MenuItem Header="{DynamicResource TrayMenuSettings}"
+                          Command="{Binding OpenSettingsCommand}" />
+                <MenuItem Header="{DynamicResource TrayMenuMonitor}">
+                    <MenuItem Header="{DynamicResource TrayMenuMonitorPrimary}"
+                              IsCheckable="True"
+                              IsChecked="{Binding IsPrimaryMonitor, Mode=OneWay}"
+                              Command="{Binding SetMonitorPrimaryCommand}" />
+                    <MenuItem Header="{DynamicResource TrayMenuMonitorCursor}"
+                              IsCheckable="True"
+                              IsChecked="{Binding IsCursorMonitor, Mode=OneWay}"
+                              Command="{Binding SetMonitorCursorCommand}" />
+                </MenuItem>
+                <MenuItem Header="{DynamicResource TrayMenuNotifications}">
+                    <MenuItem Header="{DynamicResource TrayMenuNotifyBattery}"
+                              IsCheckable="True"
+                              IsChecked="{Binding NotifyBattery, Mode=OneWay}"
+                              Command="{Binding ToggleNotifyBatteryCommand}" />
+                    <MenuItem Header="{DynamicResource TrayMenuNotifyVolume}"
+                              IsCheckable="True"
+                              IsChecked="{Binding NotifyVolume, Mode=OneWay}"
+                              Command="{Binding ToggleNotifyVolumeCommand}" />
+                    <MenuItem Header="{DynamicResource TrayMenuNotifyMicCamera}"
+                              IsCheckable="True"
+                              IsChecked="{Binding NotifyMicCamera, Mode=OneWay}"
+                              Command="{Binding ToggleNotifyMicCameraCommand}" />
+                </MenuItem>
+                <MenuItem Header="{DynamicResource TrayMenuStartWithWindows}"
+                          IsCheckable="True"
+                          IsChecked="{Binding IsStartWithWindows, Mode=OneWay}"
+                          Command="{Binding ToggleStartupCommand}" />
+                <Separator />
+                <MenuItem Header="{DynamicResource TrayMenuExit}"
+                          Command="{Binding ExitCommand}" />
+            </ContextMenu>
+
+            <tb:TaskbarIcon x:Key="IslandTrayIcon"
+                            IconSource="pack://application:,,,/Assets/island.ico"
+                            ToolTipText="{DynamicResource TrayTooltip}"
+                            ContextMenu="{StaticResource TrayContextMenu}"
+                            DoubleClickCommand="{Binding OpenSettingsCommand}" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

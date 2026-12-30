@@ -1,0 +1,984 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Island.Helpers;
+using Island.Models;
+using Island.Services;
+using Windows.Storage.Streams;
+
+namespace Island.ViewModels;
+
+/// <summary>
+/// ViewModel utama untuk mengatur state Dynamic Island, jam, musik, antrean notifikasi, dan system tray.
+/// </summary>
+public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
+{
+    private const int MaxNotificationQueueSize = 3;
+
+    private readonly SettingsService _settingsService;
+    private readonly StartupService _startupService;
+    private readonly LocalizationService _localizationService;
+    private readonly ThemeService _themeService;
+    private readonly MediaService _mediaService;
+    private readonly BatteryService _batteryService;
+    private readonly VolumeService _volumeService;
+    private readonly PrivacyIndicatorService _privacyService;
+    private readonly LoggerService _logger;
+    private readonly DispatcherTimer _clockTimer;
+    private readonly DispatcherTimer _collapseTimer;
+    private readonly DispatcherTimer _popupTimer;
+    private readonly List<NotificationItem> _notificationQueue = new();
+
+    private IslandState _state = IslandState.Idle;
+    private string _timeText = "00:00";
+    private string _expandedTimeText = "00:00:00";
+    private string _dateText = string.Empty;
+    private int _lastClockMinute = -1;
+    private Brush _accentBrush = new SolidColorBrush(Color.FromRgb(0x00, 0xE5, 0xFF));
+    private Brush _popupBatteryBrush = new SolidColorBrush(Color.FromRgb(0x00, 0xE5, 0xFF));
+    private Brush _popupVolumeBrush = new SolidColorBrush(Color.FromRgb(0x00, 0xE5, 0xFF));
+    private bool _isHiddenByFullscreen;
+    private MediaInfo _currentMedia = MediaInfo.Empty;
+    private BitmapImage? _mediaThumbnail;
+    private string _loadedThumbnailTrackKey = string.Empty;
+    private CancellationTokenSource? _thumbnailCts;
+    private double _mediaProgress;
+    private string _mediaTimeText = string.Empty;
+    private NotificationItem? _activePopup;
+    private bool _disposed;
+
+    public IslandViewModel(
+        SettingsService settingsService,
+        StartupService startupService,
+        LocalizationService localizationService,
+        ThemeService themeService,
+        MediaService mediaService,
+        BatteryService batteryService,
+        VolumeService volumeService,
+        PrivacyIndicatorService privacyService,
+        LoggerService logger)
+    {
+        _settingsService = settingsService;
+        _startupService = startupService;
+        _localizationService = localizationService;
+        _themeService = themeService;
+        _mediaService = mediaService;
+        _batteryService = batteryService;
+        _volumeService = volumeService;
+        _privacyService = privacyService;
+        _logger = logger;
+
+        // Sinkronkan status autostart dari registry saat startup
+        bool startupInRegistry = _startupService.IsEnabled();
+        if (_settingsService.Current.StartWithWindows != startupInRegistry)
+        {
+            _settingsService.Update(s => s.StartWithWindows = startupInRegistry);
+        }
+
+        ApplySettings(_settingsService.Current);
+        _settingsService.SettingsChanged += OnSettingsChanged;
+        _mediaService.MediaChanged += OnMediaChanged;
+        _mediaService.TrackChanged += OnTrackChanged;
+        _batteryService.BatteryNotified += OnBatteryNotified;
+        _volumeService.VolumeNotified += OnVolumeNotified;
+        _privacyService.PrivacyChanged += OnPrivacyChanged;
+
+        _privacyService.SetEnabled(_settingsService.Current.NotifyMicCamera);
+
+        _clockTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _clockTimer.Tick += OnClockTick;
+
+        _collapseTimer = new DispatcherTimer(DispatcherPriority.Normal)
+        {
+            Interval = TimeSpan.FromMilliseconds(_settingsService.Current.CollapseDelayMs)
+        };
+        _collapseTimer.Tick += OnCollapseTimerTick;
+
+        _popupTimer = new DispatcherTimer(DispatcherPriority.Normal)
+        {
+            Interval = TimeSpan.FromSeconds(3)
+        };
+        _popupTimer.Tick += OnPopupTimerTick;
+
+        OpenSettingsCommand = new RelayCommand(() => OpenSettingsRequested?.Invoke(this, EventArgs.Empty));
+        ToggleStartupCommand = new RelayCommand(ToggleStartup);
+        SetMonitorPrimaryCommand = new RelayCommand(() => SetMonitorMode("primary"));
+        SetMonitorCursorCommand = new RelayCommand(() => SetMonitorMode("cursor"));
+        ToggleNotifyBatteryCommand = new RelayCommand(() => _settingsService.Update(s => s.NotifyBattery = !s.NotifyBattery));
+        ToggleNotifyVolumeCommand = new RelayCommand(() => _settingsService.Update(s => s.NotifyVolume = !s.NotifyVolume));
+        ToggleNotifyMicCameraCommand = new RelayCommand(ToggleNotifyMicCamera);
+        ExitCommand = new RelayCommand(() => ExitRequested?.Invoke(this, EventArgs.Empty));
+
+        MediaPreviousCommand = new RelayCommand(() => _ = _mediaService.PreviousAsync(), () => CanMediaPrevious);
+        MediaPlayPauseCommand = new RelayCommand(() => _ = _mediaService.TogglePlayPauseAsync(), () => CanMediaTogglePlayPause);
+        MediaNextCommand = new RelayCommand(() => _ = _mediaService.NextAsync(), () => CanMediaNext);
+
+        UpdateClockText();
+        _clockTimer.Start();
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public event EventHandler<IslandState>? StateChanged;
+    public event EventHandler? OpenSettingsRequested;
+    public event EventHandler? MonitorCheckRequested;
+    public event EventHandler? MonitorModeChanged;
+    public event EventHandler? VisibilityChanged;
+    public event EventHandler? ExitRequested;
+
+    public ICommand OpenSettingsCommand { get; }
+    public ICommand ToggleStartupCommand { get; }
+    public ICommand SetMonitorPrimaryCommand { get; }
+    public ICommand SetMonitorCursorCommand { get; }
+    public ICommand ToggleNotifyBatteryCommand { get; }
+    public ICommand ToggleNotifyVolumeCommand { get; }
+    public ICommand ToggleNotifyMicCameraCommand { get; }
+    public ICommand ExitCommand { get; }
+    public ICommand MediaPreviousCommand { get; }
+    public ICommand MediaPlayPauseCommand { get; }
+    public ICommand MediaNextCommand { get; }
+
+    public IslandState State
+    {
+        get => _state;
+        private set
+        {
+            if (_state == value)
+            {
+                return;
+            }
+
+            _state = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsIdle));
+            OnPropertyChanged(nameof(IsPopup));
+            OnPropertyChanged(nameof(IsExpanded));
+
+            if (_state == IslandState.Expanded)
+            {
+                LoadThumbnailIfNeeded();
+                UpdateMediaProgress();
+            }
+            else
+            {
+                ReleaseThumbnail();
+            }
+
+            StateChanged?.Invoke(this, _state);
+        }
+    }
+
+    public bool IsIdle => _state == IslandState.Idle;
+    public bool IsPopup => _state == IslandState.Popup;
+    public bool IsExpanded => _state == IslandState.Expanded;
+
+    public string TimeText
+    {
+        get => _timeText;
+        private set
+        {
+            if (_timeText != value)
+            {
+                _timeText = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string ExpandedTimeText
+    {
+        get => _expandedTimeText;
+        private set
+        {
+            if (_expandedTimeText != value)
+            {
+                _expandedTimeText = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string DateText
+    {
+        get => _dateText;
+        private set
+        {
+            if (_dateText != value)
+            {
+                _dateText = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public Brush AccentBrush
+    {
+        get => _accentBrush;
+        private set
+        {
+            _accentBrush = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool HasMedia => _settingsService.Current.EnableMusic && _currentMedia.HasMedia;
+    public bool IsMusicPlaying => HasMedia && _currentMedia.IsPlaying;
+
+    public string MediaTitle => !HasMedia
+        ? string.Empty
+        : string.IsNullOrWhiteSpace(_currentMedia.Title)
+            ? LocalizationService.GetString("MediaUnknownTitle")
+            : _currentMedia.Title;
+
+    public string MediaArtist => !HasMedia
+        ? string.Empty
+        : string.IsNullOrWhiteSpace(_currentMedia.Artist)
+            ? LocalizationService.GetString("MediaUnknownArtist")
+            : _currentMedia.Artist;
+
+    public string MediaStatusText => !HasMedia
+        ? string.Empty
+        : IsMusicPlaying
+            ? LocalizationService.GetString("MediaNowPlaying")
+            : LocalizationService.GetString("MediaPaused");
+
+    public string MediaPlayPauseTooltip => IsMusicPlaying
+        ? LocalizationService.GetString("MediaPauseTooltip")
+        : LocalizationService.GetString("MediaPlayTooltip");
+
+    public bool CanMediaPrevious => HasMedia && _currentMedia.CanPrevious;
+    public bool CanMediaTogglePlayPause => HasMedia && _currentMedia.CanTogglePlayPause;
+    public bool CanMediaNext => HasMedia && _currentMedia.CanNext;
+
+    public BitmapImage? MediaThumbnail
+    {
+        get => _mediaThumbnail;
+        private set
+        {
+            if (!ReferenceEquals(_mediaThumbnail, value))
+            {
+                _mediaThumbnail = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasThumbnail));
+            }
+        }
+    }
+
+    public bool HasThumbnail => _mediaThumbnail is not null;
+
+    public double MediaProgress
+    {
+        get => _mediaProgress;
+        private set
+        {
+            if (Math.Abs(_mediaProgress - value) > 0.001)
+            {
+                _mediaProgress = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string MediaTimeText
+    {
+        get => _mediaTimeText;
+        private set
+        {
+            if (_mediaTimeText != value)
+            {
+                _mediaTimeText = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool IsTrackPopup => _activePopup?.Kind == NotificationKind.Track;
+    public bool IsBatteryPopup => _activePopup?.Kind == NotificationKind.Battery;
+    public bool IsVolumePopup => _activePopup?.Kind == NotificationKind.Volume;
+
+    public string PopupBatteryTitle => _activePopup?.Kind == NotificationKind.Battery
+        ? LocalizationService.GetString(_activePopup.Title)
+        : string.Empty;
+
+    public string PopupBatteryPercentText => _activePopup?.Kind == NotificationKind.Battery
+        ? $"{_activePopup.Percent}%"
+        : string.Empty;
+
+    public double PopupBatteryFillWidth => _activePopup?.Kind == NotificationKind.Battery
+        ? Math.Max(2.0, 20.0 * Math.Clamp(_activePopup.Percent, 0, 100) / 100.0)
+        : 0.0;
+
+    public bool PopupBatteryIsCharging => _activePopup?.Kind == NotificationKind.Battery && _activePopup.IsCharging;
+
+    public Brush PopupBatteryBrush
+    {
+        get => _popupBatteryBrush;
+        private set
+        {
+            _popupBatteryBrush = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string PopupVolumeTitle => _activePopup?.Kind == NotificationKind.Volume
+        ? LocalizationService.GetString(_activePopup.IsMuted ? "VolumeMuted" : "VolumeLabel")
+        : string.Empty;
+
+    public string PopupVolumePercentText => _activePopup?.Kind == NotificationKind.Volume
+        ? $"{_activePopup.Percent}%"
+        : string.Empty;
+
+    public double PopupVolumeLevel => _activePopup?.Kind == NotificationKind.Volume && !_activePopup.IsMuted
+        ? Math.Clamp(_activePopup.Percent, 0, 100) / 100.0
+        : 0.0;
+
+    public bool PopupVolumeIsMuted => _activePopup?.Kind == NotificationKind.Volume && _activePopup.IsMuted;
+
+    public Brush PopupVolumeBrush
+    {
+        get => _popupVolumeBrush;
+        private set
+        {
+            _popupVolumeBrush = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool IsMicActive => NotifyMicCamera && _privacyService.IsMicActive;
+    public bool IsCamActive => NotifyMicCamera && _privacyService.IsCamActive;
+    public bool HasPrivacyIndicator => IsMicActive || IsCamActive;
+
+    public string PrivacyStatusText => (IsMicActive, IsCamActive) switch
+    {
+        (true, true) => LocalizationService.GetString("PrivacyMicAndCam"),
+        (true, false) => LocalizationService.GetString("PrivacyMicActive"),
+        (false, true) => LocalizationService.GetString("PrivacyCamActive"),
+        _ => LocalizationService.GetString("ExpandedStatusReady")
+    };
+
+    public bool IsIslandVisible => !(_settingsService.Current.HideOnFullscreen && _isHiddenByFullscreen);
+    public bool IsStartWithWindows => _settingsService.Current.StartWithWindows;
+    public bool IsPrimaryMonitor => _settingsService.Current.MonitorMode == "primary";
+    public bool IsCursorMonitor => _settingsService.Current.MonitorMode == "cursor";
+    public bool NotifyBattery => _settingsService.Current.NotifyBattery;
+    public bool NotifyVolume => _settingsService.Current.NotifyVolume;
+    public bool NotifyMicCamera => _settingsService.Current.NotifyMicCamera;
+    public bool PowerSaver => _settingsService.Current.PowerSaver;
+    public int AnimationDurationMs => _settingsService.Current.AnimationDurationMs;
+    public bool ShowClockWhenIdle => _settingsService.Current.ShowClockWhenIdle;
+    public string IslandSize => _settingsService.Current.Size;
+
+    public void Expand()
+    {
+        _collapseTimer.Stop();
+        _popupTimer.Stop();
+        _activePopup = null;
+        NotifyPopupPropertiesChanged();
+        State = IslandState.Expanded;
+        UpdateClockText(forceExpanded: true);
+    }
+
+    public void ScheduleCollapse()
+    {
+        _popupTimer.Stop();
+        _collapseTimer.Interval = TimeSpan.FromMilliseconds(_settingsService.Current.CollapseDelayMs);
+        _collapseTimer.Stop();
+        _collapseTimer.Start();
+    }
+
+    public void CancelCollapse()
+    {
+        _collapseTimer.Stop();
+    }
+
+    public void SetFullscreenHidden(bool hidden)
+    {
+        if (_isHiddenByFullscreen == hidden)
+        {
+            return;
+        }
+
+        _isHiddenByFullscreen = hidden;
+        UpdateTimerAndVisibility();
+    }
+
+    private void OnMediaChanged(object? sender, MediaInfo info)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _currentMedia = info;
+            OnPropertyChanged(nameof(HasMedia));
+            OnPropertyChanged(nameof(IsMusicPlaying));
+            OnPropertyChanged(nameof(MediaTitle));
+            OnPropertyChanged(nameof(MediaArtist));
+            OnPropertyChanged(nameof(MediaStatusText));
+            OnPropertyChanged(nameof(MediaPlayPauseTooltip));
+            OnPropertyChanged(nameof(CanMediaPrevious));
+            OnPropertyChanged(nameof(CanMediaTogglePlayPause));
+            OnPropertyChanged(nameof(CanMediaNext));
+            CommandManager.InvalidateRequerySuggested();
+
+            if (!_settingsService.Current.EnableMusic || !info.HasMedia)
+            {
+                if (State == IslandState.Popup && _activePopup?.Kind == NotificationKind.Track)
+                {
+                    _popupTimer.Stop();
+                    ShowNextNotificationOrIdle();
+                }
+
+                ReleaseThumbnail();
+                MediaProgress = 0;
+                MediaTimeText = string.Empty;
+                return;
+            }
+
+            if (State == IslandState.Expanded)
+            {
+                LoadThumbnailIfNeeded();
+                UpdateMediaProgress();
+            }
+        });
+    }
+
+    private void OnTrackChanged(object? sender, MediaInfo info)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed || !IsIslandVisible || !_settingsService.Current.EnableMusic || !_settingsService.Current.ShowTrackPopup || !info.HasMedia)
+            {
+                return;
+            }
+
+            if (State == IslandState.Expanded)
+            {
+                LoadThumbnailIfNeeded(forceReload: true);
+            }
+
+            EnqueueNotification(new NotificationItem
+            {
+                Kind = NotificationKind.Track,
+                Duration = TimeSpan.FromSeconds(3)
+            });
+        });
+    }
+
+    private void OnBatteryNotified(object? sender, NotificationItem item)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (!_disposed && NotifyBattery)
+            {
+                EnqueueNotification(item);
+            }
+        });
+    }
+
+    private void OnVolumeNotified(object? sender, NotificationItem item)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (!_disposed && NotifyVolume)
+            {
+                EnqueueNotification(item);
+            }
+        });
+    }
+
+    private void OnPrivacyChanged(object? sender, (bool MicActive, bool CamActive) state)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(IsMicActive));
+            OnPropertyChanged(nameof(IsCamActive));
+            OnPropertyChanged(nameof(HasPrivacyIndicator));
+            OnPropertyChanged(nameof(PrivacyStatusText));
+        });
+    }
+
+    private void EnqueueNotification(NotificationItem item)
+    {
+        if (!IsIslandVisible)
+        {
+            return;
+        }
+
+        // Jika pop-up sejenis sedang tampil, langsung perbarui dan reset durasinya
+        if (State == IslandState.Popup && _activePopup?.Kind == item.Kind)
+        {
+            RemoveQueuedByKind(item.Kind);
+            ShowPopup(item);
+            return;
+        }
+
+        // Jika masih idle, langsung tampilkan
+        if (State == IslandState.Idle)
+        {
+            ShowPopup(item);
+            return;
+        }
+
+        // Jika sedang Expanded atau ada pop-up jenis lain, antrekan (gantikan jenis yang sama)
+        int existingIdx = _notificationQueue.FindIndex(n => n.Kind == item.Kind);
+        if (existingIdx >= 0)
+        {
+            _notificationQueue[existingIdx] = item;
+            return;
+        }
+
+        if (_notificationQueue.Count >= MaxNotificationQueueSize)
+        {
+            _notificationQueue.RemoveAt(0);
+        }
+
+        _notificationQueue.Add(item);
+    }
+
+    private void RemoveQueuedByKind(NotificationKind kind)
+    {
+        for (int i = _notificationQueue.Count - 1; i >= 0; i--)
+        {
+            if (_notificationQueue[i].Kind == kind)
+            {
+                _notificationQueue.RemoveAt(i);
+            }
+        }
+    }
+
+    private void ShowPopup(NotificationItem item)
+    {
+        _activePopup = item;
+        UpdatePopupBrushes(item);
+        NotifyPopupPropertiesChanged();
+
+        State = IslandState.Popup;
+        _popupTimer.Interval = item.Duration;
+        _popupTimer.Stop();
+        _popupTimer.Start();
+    }
+
+    private void ShowNextNotificationOrIdle()
+    {
+        while (_notificationQueue.Count > 0)
+        {
+            NotificationItem next = _notificationQueue[0];
+            _notificationQueue.RemoveAt(0);
+
+            if (next.Kind == NotificationKind.Battery && !NotifyBattery)
+            {
+                continue;
+            }
+
+            if (next.Kind == NotificationKind.Volume && !NotifyVolume)
+            {
+                continue;
+            }
+
+            if (next.Kind == NotificationKind.Track && !HasMedia)
+            {
+                continue;
+            }
+
+            ShowPopup(next);
+            return;
+        }
+
+        _activePopup = null;
+        NotifyPopupPropertiesChanged();
+        State = IslandState.Idle;
+    }
+
+    private void UpdatePopupBrushes(NotificationItem item)
+    {
+        if (item.Kind == NotificationKind.Battery)
+        {
+            if (item.IsLowWarning)
+            {
+                Color color = item.Percent <= 10
+                    ? Color.FromRgb(0xFF, 0x52, 0x52)
+                    : Color.FromRgb(0xFF, 0xB3, 0x00);
+                PopupBatteryBrush = CreateFrozenBrush(color);
+            }
+            else if (item.IsCharging || item.IsFull)
+            {
+                PopupBatteryBrush = CreateFrozenBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+            }
+            else
+            {
+                PopupBatteryBrush = AccentBrush;
+            }
+        }
+        else if (item.Kind == NotificationKind.Volume)
+        {
+            PopupVolumeBrush = item.IsMuted
+                ? CreateFrozenBrush(Color.FromRgb(0x8E, 0x92, 0x99))
+                : AccentBrush;
+        }
+    }
+
+    private static Brush CreateFrozenBrush(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private void NotifyPopupPropertiesChanged()
+    {
+        OnPropertyChanged(nameof(IsTrackPopup));
+        OnPropertyChanged(nameof(IsBatteryPopup));
+        OnPropertyChanged(nameof(IsVolumePopup));
+        OnPropertyChanged(nameof(PopupBatteryTitle));
+        OnPropertyChanged(nameof(PopupBatteryPercentText));
+        OnPropertyChanged(nameof(PopupBatteryFillWidth));
+        OnPropertyChanged(nameof(PopupBatteryIsCharging));
+        OnPropertyChanged(nameof(PopupVolumeTitle));
+        OnPropertyChanged(nameof(PopupVolumePercentText));
+        OnPropertyChanged(nameof(PopupVolumeLevel));
+        OnPropertyChanged(nameof(PopupVolumeIsMuted));
+    }
+
+    private void LoadThumbnailIfNeeded(bool forceReload = false)
+    {
+        if (!HasMedia || _currentMedia.ThumbnailRef is null)
+        {
+            ReleaseThumbnail();
+            return;
+        }
+
+        string trackKey = $"{_currentMedia.Title}|{_currentMedia.Artist}";
+        if (!forceReload && MediaThumbnail is not null && string.Equals(trackKey, _loadedThumbnailTrackKey, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _ = LoadThumbnailCoreAsync(_currentMedia.ThumbnailRef, trackKey);
+    }
+
+    private async Task LoadThumbnailCoreAsync(IRandomAccessStreamReference thumbnailRef, string trackKey)
+    {
+        _thumbnailCts?.Cancel();
+        _thumbnailCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _thumbnailCts = cts;
+
+        BitmapImage? bitmap = await _mediaService.LoadThumbnailAsync(thumbnailRef);
+        if (_disposed || cts.IsCancellationRequested || State != IslandState.Expanded)
+        {
+            return;
+        }
+
+        _loadedThumbnailTrackKey = trackKey;
+        MediaThumbnail = bitmap;
+    }
+
+    private void ReleaseThumbnail()
+    {
+        _thumbnailCts?.Cancel();
+        _thumbnailCts?.Dispose();
+        _thumbnailCts = null;
+        _loadedThumbnailTrackKey = string.Empty;
+        MediaThumbnail = null;
+    }
+
+    private void UpdateMediaProgress()
+    {
+        if (!HasMedia || _currentMedia.Duration <= TimeSpan.Zero)
+        {
+            MediaProgress = 0;
+            MediaTimeText = string.Empty;
+            return;
+        }
+
+        TimeSpan effectivePos = _currentMedia.Position;
+        if (_currentMedia.IsPlaying && _currentMedia.LastUpdatedTime != default)
+        {
+            TimeSpan elapsed = DateTimeOffset.UtcNow - _currentMedia.LastUpdatedTime;
+            if (elapsed > TimeSpan.Zero)
+            {
+                effectivePos += elapsed;
+            }
+        }
+
+        if (effectivePos < TimeSpan.Zero)
+        {
+            effectivePos = TimeSpan.Zero;
+        }
+        else if (effectivePos > _currentMedia.Duration)
+        {
+            effectivePos = _currentMedia.Duration;
+        }
+
+        MediaProgress = effectivePos.TotalSeconds / _currentMedia.Duration.TotalSeconds;
+        MediaTimeText = $"{FormatDuration(effectivePos)} / {FormatDuration(_currentMedia.Duration)}";
+    }
+
+    private static string FormatDuration(TimeSpan span)
+        => span.TotalHours >= 1 ? span.ToString(@"h\:mm\:ss") : span.ToString(@"mm\:ss");
+
+    private void UpdateTimerAndVisibility()
+    {
+        bool visible = IsIslandVisible;
+        if (visible)
+        {
+            UpdateClockText();
+            if (!_clockTimer.IsEnabled)
+            {
+                _clockTimer.Start();
+            }
+        }
+        else
+        {
+            _collapseTimer.Stop();
+            _popupTimer.Stop();
+            _notificationQueue.Clear();
+            _activePopup = null;
+            NotifyPopupPropertiesChanged();
+
+            if (State != IslandState.Idle)
+            {
+                State = IslandState.Idle;
+            }
+
+            if (_clockTimer.IsEnabled)
+            {
+                _clockTimer.Stop();
+            }
+        }
+
+        OnPropertyChanged(nameof(IsIslandVisible));
+        VisibilityChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnClockTick(object? sender, EventArgs e)
+    {
+        UpdateClockText();
+
+        if (State == IslandState.Expanded && HasMedia)
+        {
+            UpdateMediaProgress();
+        }
+
+        // Hanya cek monitor kursor tiap 1 detik saat idle dan mode "cursor" aktif
+        if (IsCursorMonitor && State == IslandState.Idle)
+        {
+            MonitorCheckRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void OnCollapseTimerTick(object? sender, EventArgs e)
+    {
+        _collapseTimer.Stop();
+
+        if (_notificationQueue.Count > 0 && IsIslandVisible)
+        {
+            ShowNextNotificationOrIdle();
+            return;
+        }
+
+        State = IslandState.Idle;
+    }
+
+    private void OnPopupTimerTick(object? sender, EventArgs e)
+    {
+        _popupTimer.Stop();
+        if (State == IslandState.Popup)
+        {
+            ShowNextNotificationOrIdle();
+        }
+    }
+
+    private void UpdateClockText(bool forceExpanded = false)
+    {
+        DateTime now = DateTime.Now;
+        if (now.Minute != _lastClockMinute)
+        {
+            _lastClockMinute = now.Minute;
+            TimeText = now.ToString("HH:mm");
+            DateText = now.ToString("dddd, dd MMM yyyy", _localizationService.CurrentCulture);
+        }
+
+        // Hanya perbarui detik saat pill sedang mengembang agar tidak memicu render ulang tiap detik saat idle
+        if ((forceExpanded || State == IslandState.Expanded) && !HasMedia)
+        {
+            ExpandedTimeText = now.ToString("HH:mm:ss");
+        }
+    }
+
+    private void OnSettingsChanged(object? sender, AppSettings settings)
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            ApplySettings(settings);
+            _lastClockMinute = -1;
+            UpdateClockText(forceExpanded: State == IslandState.Expanded);
+            UpdateTimerAndVisibility();
+            MonitorModeChanged?.Invoke(this, EventArgs.Empty);
+
+            if (!settings.EnableMusic)
+            {
+                ReleaseThumbnail();
+                if (State == IslandState.Popup && _activePopup?.Kind == NotificationKind.Track)
+                {
+                    _popupTimer.Stop();
+                    ShowNextNotificationOrIdle();
+                }
+            }
+            else if (State == IslandState.Expanded && HasMedia)
+            {
+                LoadThumbnailIfNeeded();
+                UpdateMediaProgress();
+            }
+        });
+    }
+
+    private void ApplySettings(AppSettings settings)
+    {
+        try
+        {
+            var color = (Color)ColorConverter.ConvertFromString(settings.AccentColor);
+            AccentBrush = CreateFrozenBrush(color);
+        }
+        catch
+        {
+            AccentBrush = CreateFrozenBrush(Color.FromRgb(0x00, 0xE5, 0xFF));
+        }
+
+        _themeService.ApplyTheme(settings.Theme, settings.AccentColor);
+
+        OnPropertyChanged(nameof(IsStartWithWindows));
+        OnPropertyChanged(nameof(IsPrimaryMonitor));
+        OnPropertyChanged(nameof(IsCursorMonitor));
+        OnPropertyChanged(nameof(NotifyBattery));
+        OnPropertyChanged(nameof(NotifyVolume));
+        OnPropertyChanged(nameof(NotifyMicCamera));
+        OnPropertyChanged(nameof(IsMicActive));
+        OnPropertyChanged(nameof(IsCamActive));
+        OnPropertyChanged(nameof(HasPrivacyIndicator));
+        OnPropertyChanged(nameof(PrivacyStatusText));
+        OnPropertyChanged(nameof(HasMedia));
+        OnPropertyChanged(nameof(IsMusicPlaying));
+        OnPropertyChanged(nameof(MediaTitle));
+        OnPropertyChanged(nameof(MediaArtist));
+        OnPropertyChanged(nameof(MediaStatusText));
+        OnPropertyChanged(nameof(MediaPlayPauseTooltip));
+        OnPropertyChanged(nameof(CanMediaPrevious));
+        OnPropertyChanged(nameof(CanMediaTogglePlayPause));
+        OnPropertyChanged(nameof(CanMediaNext));
+        OnPropertyChanged(nameof(PowerSaver));
+        OnPropertyChanged(nameof(AnimationDurationMs));
+        OnPropertyChanged(nameof(ShowClockWhenIdle));
+        OnPropertyChanged(nameof(IslandSize));
+        NotifyPopupPropertiesChanged();
+    }
+
+    private void ToggleNotifyMicCamera()
+    {
+        bool next = !NotifyMicCamera;
+        _settingsService.Update(s => s.NotifyMicCamera = next);
+        _privacyService.SetEnabled(next);
+    }
+
+    private void ToggleStartup()
+    {
+        bool target = !IsStartWithWindows;
+        if (_startupService.SetEnabled(target))
+        {
+            _settingsService.Update(s => s.StartWithWindows = target);
+            _logger.Info($"Mulai bersama Windows diubah menjadi: {target}");
+        }
+        else
+        {
+            OnPropertyChanged(nameof(IsStartWithWindows));
+            MessageBox.Show(
+                LocalizationService.GetString("StartupErrorMessage"),
+                LocalizationService.GetString("AppTitle"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    private void SetMonitorMode(string mode)
+    {
+        if (_settingsService.Current.MonitorMode == mode)
+        {
+            return;
+        }
+
+        _settingsService.Update(s => s.MonitorMode = mode);
+        MonitorModeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        ReleaseThumbnail();
+
+        _clockTimer.Stop();
+        _clockTimer.Tick -= OnClockTick;
+        _collapseTimer.Stop();
+        _collapseTimer.Tick -= OnCollapseTimerTick;
+        _popupTimer.Stop();
+        _popupTimer.Tick -= OnPopupTimerTick;
+
+        _mediaService.MediaChanged -= OnMediaChanged;
+        _mediaService.TrackChanged -= OnTrackChanged;
+        _batteryService.BatteryNotified -= OnBatteryNotified;
+        _volumeService.VolumeNotified -= OnVolumeNotified;
+        _privacyService.PrivacyChanged -= OnPrivacyChanged;
+        _settingsService.SettingsChanged -= OnSettingsChanged;
+    }
+}

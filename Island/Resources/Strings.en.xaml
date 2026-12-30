@@ -1,0 +1,112 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:String x:Key="AppTitle">Island</sys:String>
+    <sys:String x:Key="TrayTooltip">Island - Dynamic Island for Windows</sys:String>
+    <sys:String x:Key="TrayMenuSettings">Settings...</sys:String>
+    <sys:String x:Key="TrayMenuMonitor">Monitor</sys:String>
+    <sys:String x:Key="TrayMenuMonitorPrimary">Show on primary monitor</sys:String>
+    <sys:String x:Key="TrayMenuMonitorCursor">Follow cursor</sys:String>
+    <sys:String x:Key="TrayMenuStartWithWindows">Start with Windows</sys:String>
+    <sys:String x:Key="TrayMenuExit">Exit</sys:String>
+    <sys:String x:Key="ExpandedStatusReady">Ready • Hover or click</sys:String>
+    <sys:String x:Key="SettingsPlaceholderTitle">Island Settings</sys:String>
+    <sys:String x:Key="SettingsPlaceholderMessage">The full Settings window will be added in Phase 4.&#x0a;&#x0a;Your current configuration file is located at:&#x0a;{0}</sys:String>
+    <sys:String x:Key="AlreadyRunningTitle">Island Is Already Running</sys:String>
+    <sys:String x:Key="AlreadyRunningMessage">Island is already active in the System Tray.</sys:String>
+    <sys:String x:Key="StartupErrorMessage">Failed to update Start with Windows setting. Check logs for details.</sys:String>
+    <sys:String x:Key="MediaUnknownTitle">Unknown title</sys:String>
+    <sys:String x:Key="MediaUnknownArtist">Unknown artist</sys:String>
+    <sys:String x:Key="MediaNowPlaying">Now playing</sys:String>
+    <sys:String x:Key="MediaPaused">Paused</sys:String>
+    <sys:String x:Key="MediaPrevTooltip">Previous track</sys:String>
+    <sys:String x:Key="MediaPlayTooltip">Play</sys:String>
+    <sys:String x:Key="MediaPauseTooltip">Pause</sys:String>
+    <sys:String x:Key="MediaNextTooltip">Next track</sys:String>
+    <sys:String x:Key="TrayMenuNotifications">Notifications</sys:String>
+    <sys:String x:Key="TrayMenuNotifyBattery">Battery notifications</sys:String>
+    <sys:String x:Key="TrayMenuNotifyVolume">Volume notifications</sys:String>
+    <sys:String x:Key="TrayMenuNotifyMicCamera">Mic &amp; camera indicator</sys:String>
+    <sys:String x:Key="BatteryCharging">Charging</sys:String>
+    <sys:String x:Key="BatteryDischarging">On battery</sys:String>
+    <sys:String x:Key="BatteryLowWarning">Low battery</sys:String>
+    <sys:String x:Key="BatteryCriticalWarning">Critical battery</sys:String>
+    <sys:String x:Key="BatteryFull">Battery full</sys:String>
+    <sys:String x:Key="VolumeLabel">Volume</sys:String>
+    <sys:String x:Key="VolumeMuted">Muted</sys:String>
+    <sys:String x:Key="PrivacyMicAndCam">Mic &amp; Camera active</sys:String>
+    <sys:String x:Key="PrivacyMicActive">Microphone active</sys:String>
+    <sys:String x:Key="PrivacyCamActive">Camera active</sys:String>
+
+    <!-- Settings Window -->
+    <sys:String x:Key="SettingsWindowTitle">Island Settings</sys:String>
+    <sys:String x:Key="SettingsSubtitle">Lightweight &amp; power efficient</sys:String>
+    <sys:String x:Key="NavGeneral">General</sys:String>
+    <sys:String x:Key="NavAppearance">Appearance</sys:String>
+    <sys:String x:Key="NavBehavior">Behavior</sys:String>
+    <sys:String x:Key="NavMusic">Music</sys:String>
+    <sys:String x:Key="NavAbout">About</sys:String>
+
+    <sys:String x:Key="SecLanguageTitle">Language</sys:String>
+    <sys:String x:Key="SecLanguageDesc">Applies immediately without restarting</sys:String>
+    <sys:String x:Key="LangIndonesian">Indonesia</sys:String>
+    <sys:String x:Key="LangEnglish">English</sys:String>
+
+    <sys:String x:Key="SecStartupTitle">Start with Windows</sys:String>
+    <sys:String x:Key="SecStartupDesc">Launch Island automatically on Windows sign-in</sys:String>
+
+    <sys:String x:Key="SecMonitorTitle">Display monitor</sys:String>
+    <sys:String x:Key="SecMonitorDesc">Choose which screen shows the pill</sys:String>
+
+    <sys:String x:Key="SecBackupTitle">Backup &amp; Restore</sys:String>
+    <sys:String x:Key="SecBackupDesc">Export or import settings as a JSON file</sys:String>
+    <sys:String x:Key="BtnExport">Export JSON</sys:String>
+    <sys:String x:Key="BtnImport">Import JSON</sys:String>
+    <sys:String x:Key="BtnResetDefault">Reset to default</sys:String>
+
+    <sys:String x:Key="SecThemeTitle">Theme</sys:String>
+    <sys:String x:Key="SecThemeDesc">Update settings window and pill appearance live</sys:String>
+    <sys:String x:Key="ThemeDark">Dark</sys:String>
+    <sys:String x:Key="ThemeLight">Light</sys:String>
+    <sys:String x:Key="ThemeSystem">Follow system</sys:String>
+
+    <sys:String x:Key="SecAccentTitle">Accent color</sys:String>
+    <sys:String x:Key="SecAccentDesc">Highlight color for indicators and progress bars</sys:String>
+
+    <sys:String x:Key="SecSizeTitle">Island size</sys:String>
+    <sys:String x:Key="SecSizeDesc">Adjust pill width and height</sys:String>
+    <sys:String x:Key="SizeSmall">Small</sys:String>
+    <sys:String x:Key="SizeMedium">Medium</sys:String>
+    <sys:String x:Key="SizeLarge">Large</sys:String>
+
+    <sys:String x:Key="SecAnimDurationTitle">Animation duration</sys:String>
+    <sys:String x:Key="SecAnimDurationDesc">Transition speed when expanding or collapsing</sys:String>
+    <sys:String x:Key="SecPowerSaverTitle">Power Saver</sys:String>
+    <sys:String x:Key="SecPowerSaverDesc">Disable all Storyboard animations to save CPU/GPU</sys:String>
+
+    <sys:String x:Key="SecCollapseDelayTitle">Collapse delay</sys:String>
+    <sys:String x:Key="SecCollapseDelayDesc">Delay before shrinking after the cursor leaves</sys:String>
+    <sys:String x:Key="SecShowClockIdleTitle">Show clock when idle</sys:String>
+    <sys:String x:Key="SecShowClockIdleDesc">When off, pill stays minimal while idle</sys:String>
+    <sys:String x:Key="SecHideFullscreenTitle">Hide on fullscreen</sys:String>
+    <sys:String x:Key="SecHideFullscreenDesc">Automatically hide during fullscreen games or videos</sys:String>
+    <sys:String x:Key="SecSystemNotificationsTitle">System notifications</sys:String>
+
+    <sys:String x:Key="SecEnableMusicTitle">Enable music controls</sys:String>
+    <sys:String x:Key="SecEnableMusicDesc">Read active media via Windows Media Control</sys:String>
+    <sys:String x:Key="SecTrackPopupTitle">Auto pop-up on track change</sys:String>
+    <sys:String x:Key="SecTrackPopupDesc">Show title and artist for 3 seconds when a new song starts</sys:String>
+
+    <sys:String x:Key="AboutDescription">Lightweight Dynamic Island for Windows 10/11, built for low CPU and RAM usage.</sys:String>
+    <sys:String x:Key="AboutVersionLabel">Version</sys:String>
+    <sys:String x:Key="AboutConfigLocation">Config file</sys:String>
+    <sys:String x:Key="BtnOpenLogsFolder">Open logs folder</sys:String>
+
+    <sys:String x:Key="MsgExportSuccess">Settings exported successfully.</sys:String>
+    <sys:String x:Key="MsgExportError">Failed to export settings: {0}</sys:String>
+    <sys:String x:Key="MsgImportSuccess">Settings imported and applied.</sys:String>
+    <sys:String x:Key="MsgImportInvalid">The selected settings file is invalid or corrupted. Existing settings were preserved.</sys:String>
+    <sys:String x:Key="MsgResetConfirm">Reset all settings back to default values?</sys:String>
+    <sys:String x:Key="MsgResetDone">Settings reset to defaults.</sys:String>
+    <sys:String x:Key="MsgOpenFolderError">Failed to open logs folder: {0}</sys:String>
+</ResourceDictionary>

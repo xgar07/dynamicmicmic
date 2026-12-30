@@ -1,0 +1,9 @@
+# .NET / Visual Studio / WPF
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+TestResults/
+publish/
