@@ -278,10 +278,6 @@ public sealed partial class LyricsService : IDisposable
 
             int lastMatchEnd = matches[^1].Index + matches[^1].Length;
             string text = rawLine[lastMatchEnd..].Trim();
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                continue;
-            }
 
             foreach (Match m in matches)
             {

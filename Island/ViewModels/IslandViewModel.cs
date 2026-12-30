@@ -58,6 +58,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     private LyricsResult _currentLyrics = LyricsResult.Empty;
     private TimeSpan _positionAnchor;
     private string _idleLyricText = string.Empty;
+    private bool _isInstrumentalBreak;
     private double _mediaProgress;
     private string _mediaTimeText = string.Empty;
     private NotificationItem? _activePopup;
@@ -320,6 +321,19 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
             if (_idleLyricText != value)
             {
                 _idleLyricText = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool IsInstrumentalBreak
+    {
+        get => _isInstrumentalBreak;
+        private set
+        {
+            if (_isInstrumentalBreak != value)
+            {
+                _isInstrumentalBreak = value;
                 OnPropertyChanged();
             }
         }
@@ -1035,6 +1049,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _lyricsCts = null;
         _lyricsTrackKey = string.Empty;
         _currentLyrics = LyricsResult.Empty;
+        IsInstrumentalBreak = false;
         IdleLyricText = string.Empty;
         ReleaseIdleThumbnail();
     }
@@ -1045,12 +1060,14 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
 
         if (!ShowIdleLyricsBar)
         {
+            IsInstrumentalBreak = false;
             IdleLyricText = string.Empty;
             return;
         }
 
         if (!IsMusicPlaying)
         {
+            IsInstrumentalBreak = false;
             IdleLyricText = FormatFallbackTitleArtist();
             return;
         }
@@ -1062,6 +1079,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
 
         if (!_currentLyrics.HasSyncedLyrics)
         {
+            IsInstrumentalBreak = false;
             IdleLyricText = FormatFallbackTitleArtist();
             return;
         }
@@ -1070,7 +1088,25 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         IReadOnlyList<LyricLine> lines = _currentLyrics.Lines;
         int activeIdx = FindActiveLyricIndex(lines, pos);
 
-        IdleLyricText = activeIdx >= 0 ? lines[activeIdx].Text : FormatFallbackTitleArtist();
+        if (activeIdx >= 0)
+        {
+            string lineText = lines[activeIdx].Text;
+            if (string.IsNullOrWhiteSpace(lineText))
+            {
+                IsInstrumentalBreak = true;
+                IdleLyricText = string.Empty;
+            }
+            else
+            {
+                IsInstrumentalBreak = false;
+                IdleLyricText = lineText;
+            }
+        }
+        else
+        {
+            IsInstrumentalBreak = false;
+            IdleLyricText = FormatFallbackTitleArtist();
+        }
 
         int nextIdx = activeIdx + 1;
         if (nextIdx < lines.Count)

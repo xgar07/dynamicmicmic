@@ -1,8 +1,11 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Island.Helpers;
 using Island.Models;
@@ -19,8 +22,10 @@ public partial class IslandWindow : Window
 {
     private const double IdleWidth = 120;
     private const double IdleHeight = 32;
-    private const double IdleLyricsWidth = 260;
+    private const double IdleLyricsMinWidth = 140;
+    private const double IdleLyricsDefaultWidth = 220;
     private const double IdleLyricsHeight = 34;
+    private const double WidthJitterThreshold = 24;
     private const double PopupWidth = 300;
     private const double PopupHeight = 56;
     private const double ExpandedWidth = 380;
@@ -29,9 +34,19 @@ public partial class IslandWindow : Window
     private readonly IslandViewModel _viewModel;
     private readonly FullscreenWatcher _fullscreenWatcher;
     private readonly BatteryService _batteryService;
+    private readonly Typeface _lyricTypeface = new(
+        new FontFamily("Segoe UI Variable Text, Segoe UI"),
+        FontStyles.Normal,
+        FontWeights.Medium,
+        FontStretches.Normal);
+
     private IntPtr _hwnd;
     private IntPtr _currentMonitor;
+    private double _currentMonitorWidthDip = 1280;
+    private double _currentIdleLyricsWidth;
+    private double _lastMeasuredTextWidth;
     private Storyboard? _activeStoryboard;
+    private Storyboard? _marqueeStoryboard;
 
     public IslandWindow(
         IslandViewModel viewModel,
@@ -83,6 +98,7 @@ public partial class IslandWindow : Window
             HwndSource.FromHwnd(_hwnd)?.RemoveHook(WndProc);
         }
 
+        StopMarquee();
         _activeStoryboard?.Stop();
         base.OnClosed(e);
     }
@@ -103,6 +119,7 @@ public partial class IslandWindow : Window
 
     private void PillBorder_MouseEnter(object sender, MouseEventArgs e)
     {
+        StopMarquee();
         _viewModel.Expand();
     }
 
@@ -113,11 +130,17 @@ public partial class IslandWindow : Window
 
     private void PillBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        StopMarquee();
         _viewModel.Expand();
     }
 
     private void OnViewModelStateChanged(object? sender, IslandState state)
     {
+        if (state != IslandState.Idle)
+        {
+            StopMarquee();
+        }
+
         AnimatePill(state);
     }
 
@@ -127,9 +150,32 @@ public partial class IslandWindow : Window
         {
             UpdateExpandedSubPanel();
         }
-        else if (e.PropertyName is nameof(IslandViewModel.IslandSize) or nameof(IslandViewModel.ShowClockWhenIdle) or nameof(IslandViewModel.ShowIdleLyricsBar))
+        else if (e.PropertyName is nameof(IslandViewModel.IslandSize)
+            or nameof(IslandViewModel.ShowClockWhenIdle)
+            or nameof(IslandViewModel.ShowIdleLyricsBar)
+            or nameof(IslandViewModel.PowerSaver))
         {
-            AnimatePill(_viewModel.State);
+            if (!_viewModel.ShowIdleLyricsBar)
+            {
+                _currentIdleLyricsWidth = 0;
+                StopMarquee();
+            }
+
+            if (_viewModel.State == IslandState.Idle || e.PropertyName == nameof(IslandViewModel.IslandSize))
+            {
+                UpdateAdaptiveLyricsAndWidth();
+            }
+        }
+        else if (e.PropertyName is nameof(IslandViewModel.IdleLyricText)
+            or nameof(IslandViewModel.IsInstrumentalBreak)
+            or nameof(IslandViewModel.IsMusicPlaying)
+            or nameof(IslandViewModel.IsMicActive)
+            or nameof(IslandViewModel.IsCamActive))
+        {
+            if (_viewModel.State == IslandState.Idle && _viewModel.ShowIdleLyricsBar)
+            {
+                UpdateAdaptiveLyricsAndWidth();
+            }
         }
     }
 
@@ -140,18 +186,166 @@ public partial class IslandWindow : Window
         ExpandedClockContent.Visibility = hasMedia ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    private void UpdateAdaptiveLyricsAndWidth()
+    {
+        if (_viewModel.State != IslandState.Idle)
+        {
+            AnimatePill(_viewModel.State);
+            return;
+        }
+
+        if (!_viewModel.ShowIdleLyricsBar)
+        {
+            StopMarquee();
+            AnimatePill(IslandState.Idle);
+            return;
+        }
+
+        // Baris jeda instrumental: tampilkan ikon musik saja tanpa menyempitkan pill
+        if (_viewModel.IsInstrumentalBreak)
+        {
+            StopMarquee();
+            if (_currentIdleLyricsWidth <= 0)
+            {
+                _currentIdleLyricsWidth = Math.Round(IdleLyricsDefaultWidth * GetSizeScale());
+            }
+
+            AnimatePill(IslandState.Idle);
+            return;
+        }
+
+        StopMarquee();
+
+        double scale = GetSizeScale();
+        double minWidth = Math.Round(IdleLyricsMinWidth * scale);
+        double maxWidth = Math.Max(minWidth + 40, Math.Round(_currentMonitorWidthDip * 0.50));
+        double chromeWidth = GetIdleLyricsChromeWidth();
+
+        _lastMeasuredTextWidth = MeasureLyricTextWidth(_viewModel.IdleLyricText);
+        double desiredWidth = Math.Clamp(Math.Ceiling(chromeWidth + _lastMeasuredTextWidth), minWidth, maxWidth);
+
+        if (_currentIdleLyricsWidth <= 0 || Math.Abs(desiredWidth - _currentIdleLyricsWidth) >= WidthJitterThreshold)
+        {
+            _currentIdleLyricsWidth = desiredWidth;
+        }
+
+        // Pastikan lebar tidak melebihi batas maksimum monitor saat pindah layar
+        _currentIdleLyricsWidth = Math.Clamp(_currentIdleLyricsWidth, minWidth, maxWidth);
+
+        AnimatePill(IslandState.Idle);
+        UpdateMarqueeForCurrentText(_currentIdleLyricsWidth - chromeWidth);
+    }
+
+    private double GetIdleLyricsChromeWidth()
+    {
+        // Border (2) + Grid margin (6+10=16) + thumbnail (24+8=32) + buffer (8)
+        double chrome = 58.0;
+        if (_viewModel.IsMicActive)
+        {
+            chrome += 12.0;
+        }
+
+        if (_viewModel.IsCamActive)
+        {
+            chrome += 10.0;
+        }
+
+        return chrome;
+    }
+
+    private double MeasureLyricTextWidth(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return 0;
+        }
+
+        double pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var formatted = new FormattedText(
+            text,
+            CultureInfo.CurrentUICulture,
+            FlowDirection.LeftToRight,
+            _lyricTypeface,
+            12.0,
+            Brushes.White,
+            pixelsPerDip);
+        return formatted.WidthIncludingTrailingWhitespace;
+    }
+
+    private void UpdateMarqueeForCurrentText(double availableTextWidth)
+    {
+        StopMarquee();
+
+        if (_viewModel.PowerSaver ||
+            !_viewModel.IsIslandVisible ||
+            _viewModel.State != IslandState.Idle ||
+            !_viewModel.ShowIdleLyricsBar ||
+            !_viewModel.IsMusicPlaying ||
+            _viewModel.IsInstrumentalBreak)
+        {
+            IdleLyricTextBlock.TextTrimming = TextTrimming.CharacterEllipsis;
+            IdleLyricTextBlock.MaxWidth = Math.Max(40, availableTextWidth);
+            return;
+        }
+
+        double overflow = _lastMeasuredTextWidth - availableTextWidth;
+        if (overflow <= 4)
+        {
+            IdleLyricTextBlock.TextTrimming = TextTrimming.CharacterEllipsis;
+            IdleLyricTextBlock.MaxWidth = Math.Max(40, availableTextWidth);
+            return;
+        }
+
+        // Teks melebihi lebar maksimum: aktifkan marquee pelan dengan jeda awal 0,8 detik
+        IdleLyricTextBlock.TextTrimming = TextTrimming.None;
+        IdleLyricTextBlock.ClearValue(MaxWidthProperty);
+        Canvas.SetLeft(IdleLyricTextBlock, 0);
+
+        double durationSec = Math.Clamp(overflow / 35.0, 2.0, 10.0);
+        var anim = new DoubleAnimation(0, -overflow, new Duration(TimeSpan.FromSeconds(durationSec)))
+        {
+            BeginTime = TimeSpan.FromSeconds(0.8),
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+            FillBehavior = FillBehavior.HoldEnd
+        };
+
+        Storyboard.SetTarget(anim, IdleLyricTextBlock);
+        Storyboard.SetTargetProperty(anim, new PropertyPath("(Canvas.Left)"));
+
+        var sb = new Storyboard();
+        sb.Children.Add(anim);
+        _marqueeStoryboard = sb;
+        sb.Begin();
+    }
+
+    private void StopMarquee()
+    {
+        if (_marqueeStoryboard is not null)
+        {
+            _marqueeStoryboard.Stop();
+            _marqueeStoryboard = null;
+        }
+
+        Canvas.SetLeft(IdleLyricTextBlock, 0);
+    }
+
+    private double GetSizeScale() => _viewModel.IslandSize switch
+    {
+        "small" => 0.90,
+        "large" => 1.12,
+        _ => 1.0
+    };
+
     private (double Width, double Height, double CornerRadius) ResolveTargetDimensions(IslandState state)
     {
-        double scale = _viewModel.IslandSize switch
-        {
-            "small" => 0.90,
-            "large" => 1.12,
-            _ => 1.0
-        };
+        double scale = GetSizeScale();
 
         if (state == IslandState.Idle && _viewModel.ShowIdleLyricsBar)
         {
-            return (Math.Round(IdleLyricsWidth * scale), Math.Round(IdleLyricsHeight * scale), Math.Round(17.0 * scale));
+            double width = _currentIdleLyricsWidth > 0
+                ? _currentIdleLyricsWidth
+                : Math.Round(IdleLyricsDefaultWidth * scale);
+            return (width, Math.Round(IdleLyricsHeight * scale), Math.Round(17.0 * scale));
         }
 
         if (state == IslandState.Idle && !_viewModel.ShowClockWhenIdle)
@@ -186,7 +380,6 @@ public partial class IslandWindow : Window
 
         UpdateExpandedSubPanel();
 
-        // Pastikan panel tujuan terlihat sebelum animasi opacity dimulai
         if (state == IslandState.Idle)
         {
             IdleContent.Visibility = Visibility.Visible;
@@ -273,6 +466,11 @@ public partial class IslandWindow : Window
 
     private void OnVisibilityChanged(object? sender, EventArgs e)
     {
+        if (!_viewModel.IsIslandVisible)
+        {
+            StopMarquee();
+        }
+
         Visibility = _viewModel.IsIslandVisible ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -302,12 +500,24 @@ public partial class IslandWindow : Window
         double scale = Win32Helper.GetMonitorScale(targetMonitor);
         Win32Helper.RECT mon = monitorInfo.rcMonitor;
 
-        // Konversi koordinat piksel fisik monitor ke DIP WPF agar posisi tetap presisi di semua skala DPI
+        // Konversi koordinat piksel fisik monitor ke DIP WPF agar posisi & batas 50% lebar tetap presisi di semua skala DPI
         double monitorLeftDip = mon.Left / scale;
         double monitorTopDip = mon.Top / scale;
         double monitorWidthDip = mon.Width / scale;
+        _currentMonitorWidthDip = monitorWidthDip;
+
+        double requiredWindowWidth = Math.Max(ExpandedWidth * 1.15 + 48, Math.Round(monitorWidthDip * 0.50) + 32);
+        if (Math.Abs(Width - requiredWindowWidth) > 1)
+        {
+            Width = requiredWindowWidth;
+        }
 
         Left = monitorLeftDip + (monitorWidthDip - Width) / 2.0;
         Top = monitorTopDip;
+
+        if (_viewModel.State == IslandState.Idle && _viewModel.ShowIdleLyricsBar)
+        {
+            UpdateAdaptiveLyricsAndWidth();
+        }
     }
 }
