@@ -223,7 +223,7 @@
                             Command="{Binding OpenAddEditorCommand}" />
                 </Grid>
 
-                <!-- Info libur terdekat -->
+                <!-- Info libur terdekat (disembunyikan sementara saat form edit terbuka agar tidak terpotong) -->
                 <TextBlock Grid.Row="1"
                            Text="{Binding NearestHolidayText}"
                            FontSize="10"
@@ -232,11 +232,35 @@
                            MaxHeight="28"
                            TextTrimming="CharacterEllipsis"
                            ToolTip="{Binding NearestHolidayText}"
-                           Margin="0,0,0,4"
-                           Visibility="{Binding HasNearestHoliday, Converter={StaticResource BoolToVis}}" />
+                           Margin="0,0,0,4">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding HasNearestHoliday}" Value="True" />
+                                        <Condition Binding="{Binding IsEditorOpen}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
 
-                <!-- Daftar agenda ringkas (maks 3 item, klik item untuk edit/hapus) -->
+                <!-- Daftar agenda ringkas (disembunyikan sementara saat form edit terbuka) -->
                 <Grid Grid.Row="2">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsEditorOpen}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
                     <TextBlock Text="{DynamicResource CalendarNoEventsToday}"
                                FontSize="10.5"
                                Foreground="{DynamicResource SettingsMutedTextBrush}"
@@ -293,6 +317,7 @@
                              FontSize="10.5"
                              Padding="4,2"
                              Margin="0,0,3,0"
+                             PreviewKeyDown="EditorTextBox_PreviewKeyDown"
                              Background="{DynamicResource SettingsControlBgBrush}"
                              Foreground="{DynamicResource SettingsTextBrush}"
                              BorderBrush="{DynamicResource SettingsBorderBrush}" />
@@ -303,6 +328,7 @@
                              FontSize="10.5"
                              Padding="3,2"
                              Margin="0,0,3,0"
+                             PreviewKeyDown="EditorTextBox_PreviewKeyDown"
                              Background="{DynamicResource SettingsControlBgBrush}"
                              Foreground="{DynamicResource SettingsTextBrush}"
                              BorderBrush="{DynamicResource SettingsBorderBrush}" />

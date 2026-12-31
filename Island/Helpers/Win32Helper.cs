@@ -131,6 +131,14 @@ public static class Win32Helper
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
     [DllImport("user32.dll")]
@@ -196,6 +204,29 @@ public static class Win32Helper
 
         long exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
         exStyle |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(exStyle));
+    }
+
+    /// <summary>
+    /// Melepas atau memasang kembali WS_EX_NOACTIVATE saat pengguna mengetik di TextBox dalam pill.
+    /// </summary>
+    public static void SetNoActivate(IntPtr hwnd, bool noActivate)
+    {
+        if (hwnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        long exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
+        if (noActivate)
+        {
+            exStyle |= WS_EX_NOACTIVATE;
+        }
+        else
+        {
+            exStyle &= ~WS_EX_NOACTIVATE;
+        }
+
         SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(exStyle));
     }
 

@@ -60,6 +60,8 @@ public partial class IslandWindow : Window
     private CalendarViewModel? _calendarViewModel;
     private string? _activeTabKey;
     private double _currentMonitorHeightDip = 800;
+    private IntPtr _previousForegroundWindow;
+    private bool _isTextInputActive;
 
     public IslandWindow(
         IslandViewModel viewModel,
@@ -93,6 +95,8 @@ public partial class IslandWindow : Window
         _settingsService.SettingsChanged += OnSettingsChanged;
 
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnWindowPreviewMouseLeftButtonDown), true);
+        AddHandler(LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnWindowLostKeyboardFocus), true);
     }
 
     public ObservableCollection<IslandTabItemViewModel> TabItems { get; }
@@ -116,6 +120,8 @@ public partial class IslandWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        RemoveHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnWindowPreviewMouseLeftButtonDown));
+        RemoveHandler(LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(OnWindowLostKeyboardFocus));
         _viewModel.StateChanged -= OnViewModelStateChanged;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         _viewModel.MonitorCheckRequested -= OnMonitorCheckRequested;
@@ -156,7 +162,99 @@ public partial class IslandWindow : Window
 
     private void PillBorder_MouseLeave(object sender, MouseEventArgs e)
     {
+        if (_isTextInputActive)
+        {
+            return;
+        }
+
         _viewModel.ScheduleCollapse();
+    }
+
+    public void BeginTextInputFocus(TextBox textBox)
+    {
+        if (_hwnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        if (!_isTextInputActive)
+        {
+            IntPtr fg = Win32Helper.GetForegroundWindow();
+            if (fg != IntPtr.Zero && fg != _hwnd)
+            {
+                _previousForegroundWindow = fg;
+            }
+
+            _isTextInputActive = true;
+            Win32Helper.SetNoActivate(_hwnd, noActivate: false);
+            Activate();
+        }
+
+        _viewModel.CancelCollapse();
+        Keyboard.Focus(textBox);
+    }
+
+    public void EndTextInputFocus(bool restorePreviousForeground = true)
+    {
+        if (!_isTextInputActive)
+        {
+            return;
+        }
+
+        _isTextInputActive = false;
+        Keyboard.ClearFocus();
+
+        if (_hwnd != IntPtr.Zero)
+        {
+            Win32Helper.SetNoActivate(_hwnd, noActivate: true);
+        }
+
+        if (restorePreviousForeground && _previousForegroundWindow != IntPtr.Zero && Win32Helper.IsWindow(_previousForegroundWindow))
+        {
+            Win32Helper.SetForegroundWindow(_previousForegroundWindow);
+        }
+
+        _previousForegroundWindow = IntPtr.Zero;
+
+        if (!PillBorder.IsMouseOver && _viewModel.State == IslandState.Expanded)
+        {
+            _viewModel.ScheduleCollapse();
+        }
+    }
+
+    private void OnWindowPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject d)
+        {
+            TextBox? tb = FindAncestorTextBox(d);
+            if (tb is not null)
+            {
+                BeginTextInputFocus(tb);
+            }
+        }
+    }
+
+    private void OnWindowLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (_isTextInputActive && e.NewFocus is not TextBox)
+        {
+            EndTextInputFocus(restorePreviousForeground: true);
+        }
+    }
+
+    private static TextBox? FindAncestorTextBox(DependencyObject current)
+    {
+        while (current is not null)
+        {
+            if (current is TextBox tb)
+            {
+                return tb;
+            }
+
+            current = VisualTreeHelper.GetParent(current);
+        }
+
+        return null;
     }
 
     private void PillBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -178,6 +276,7 @@ public partial class IslandWindow : Window
         }
         else
         {
+            EndTextInputFocus(restorePreviousForeground: true);
             ClearExpandedTabContent();
         }
 

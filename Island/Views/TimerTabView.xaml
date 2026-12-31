@@ -110,6 +110,7 @@
                          FontSize="11"
                          Padding="5,2"
                          Margin="0,0,4,0"
+                         PreviewKeyDown="CustomMinutesTextBox_PreviewKeyDown"
                          Background="{DynamicResource PillControlBgBrush}"
                          Foreground="{DynamicResource PillTextBrush}"
                          BorderBrush="{DynamicResource PillBorderBrush}"
