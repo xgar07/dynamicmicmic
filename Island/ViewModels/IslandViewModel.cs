@@ -503,6 +503,10 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         ? _activePopup.Title
         : string.Empty;
 
+    public string PopupTimerDurationText => _activePopup?.Kind == NotificationKind.Timer
+        ? _activePopup.Subtitle
+        : string.Empty;
+
     public bool ShowTimer => _settingsService.Current.ShowTimer;
     public bool TimerSound => _settingsService.Current.TimerSound;
     public bool IsTimerRunning => _timerService.IsRunning;
@@ -989,8 +993,11 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(IsBatteryPopup));
         OnPropertyChanged(nameof(IsVolumePopup));
         OnPropertyChanged(nameof(IsEventPopup));
+        OnPropertyChanged(nameof(IsTimerPopup));
         OnPropertyChanged(nameof(PopupEventTitle));
         OnPropertyChanged(nameof(PopupEventTimeText));
+        OnPropertyChanged(nameof(PopupTimerTitle));
+        OnPropertyChanged(nameof(PopupTimerDurationText));
         OnPropertyChanged(nameof(PopupBatteryTitle));
         OnPropertyChanged(nameof(PopupBatteryPercentText));
         OnPropertyChanged(nameof(PopupBatteryFillWidth));
@@ -1776,7 +1783,10 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
             {
                 Kind = NotificationKind.Timer,
                 Duration = TimeSpan.FromSeconds(5),
-                Title = LocalizationService.GetString("TimerDoneTitle")
+                Title = LocalizationService.GetString("TimerDoneTitle"),
+                Subtitle = string.Format(
+                    LocalizationService.GetString("TimerDoneDurationFormat"),
+                    TimerService.FormatRemaining(_timerService.DefaultDuration))
             });
         });
     }

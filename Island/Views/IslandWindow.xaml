@@ -576,13 +576,17 @@
                                        VerticalAlignment="Center" />
                         </Border>
 
-                        <TextBlock Grid.Column="1"
-                                   Text="{Binding PopupTimerTitle}"
-                                   Foreground="{DynamicResource PillTextBrush}"
-                                   FontFamily="Segoe UI Variable Text, Segoe UI"
-                                   FontSize="13"
-                                   FontWeight="SemiBold"
-                                   VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding PopupTimerTitle}"
+                                       Foreground="{DynamicResource PillTextBrush}"
+                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding PopupTimerDurationText}"
+                                       Foreground="{DynamicResource PillMutedTextBrush}"
+                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontSize="10.5" />
+                        </StackPanel>
                     </Grid>
                 </Grid>
 

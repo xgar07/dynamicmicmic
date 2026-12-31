@@ -157,4 +157,5 @@
     <sys:String x:Key="TimerSetBtn">Set</sys:String>
     <sys:String x:Key="TimerCustomMinutesPlaceholder">Minutes</sys:String>
     <sys:String x:Key="TimerDoneTitle">Timer finished</sys:String>
+    <sys:String x:Key="TimerDoneDurationFormat">Duration {0}</sys:String>
 </ResourceDictionary>

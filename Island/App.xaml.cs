@@ -56,7 +56,7 @@ public partial class App : Application
 
         DispatcherUnhandledException += (_, args) =>
         {
-            _logger?.Error("Unhandled UI exception", args.Exception);
+            _logger?.Error($"Unhandled UI exception | {args.Exception.ToString()}");
             args.Handled = true;
         };
         TaskScheduler.UnobservedTaskException += (_, args) =>
