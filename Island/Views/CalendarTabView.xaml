@@ -228,9 +228,11 @@
                            Text="{Binding NearestHolidayText}"
                            FontSize="10"
                            Foreground="#FFEF4444"
+                           TextWrapping="Wrap"
+                           MaxHeight="28"
                            TextTrimming="CharacterEllipsis"
                            ToolTip="{Binding NearestHolidayText}"
-                           Margin="0,0,0,6"
+                           Margin="0,0,0,4"
                            Visibility="{Binding HasNearestHoliday, Converter={StaticResource BoolToVis}}" />
 
                 <!-- Daftar agenda ringkas (maks 3 item, klik item untuk edit/hapus) -->

@@ -101,6 +101,21 @@ public sealed class MediaService : IDisposable
         }
     }
 
+    public async Task SeekAsync(TimeSpan position)
+    {
+        try
+        {
+            if (_currentSession is not null)
+            {
+                await _currentSession.TryChangePlaybackPositionAsync(position.Ticks);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"Gagal seek media: {ex.Message}");
+        }
+    }
+
     /// <summary>
     /// Memuat thumbnail terkompresi sesuai ukuran target lalu di-Freeze agar hemat memori.
     /// </summary>
@@ -263,6 +278,7 @@ public sealed class MediaService : IDisposable
                 CanPrevious = playback.Controls.IsPreviousEnabled,
                 CanNext = playback.Controls.IsNextEnabled,
                 CanTogglePlayPause = playback.Controls.IsPlayEnabled || playback.Controls.IsPauseEnabled || playback.Controls.IsPlayPauseToggleEnabled || isPlaying,
+                CanSeek = playback.Controls.IsPlaybackPositionEnabled,
                 Position = position,
                 Duration = duration,
                 LastUpdatedTime = timeline.LastUpdatedTime,

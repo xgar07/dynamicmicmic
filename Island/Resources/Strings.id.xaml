@@ -142,4 +142,6 @@
     <sys:String x:Key="IslandTabClock">Jam</sys:String>
     <sys:String x:Key="IslandTabCalendar">Kalender</sys:String>
     <sys:String x:Key="IslandTabMusic">Musik</sys:String>
+    <sys:String x:Key="MusicLyricsLoading">Memuat lirik...</sys:String>
+    <sys:String x:Key="MusicLyricsUnavailable">Lirik tidak tersedia</sys:String>
 </ResourceDictionary>

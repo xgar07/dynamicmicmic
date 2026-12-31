@@ -32,6 +32,8 @@ public partial class IslandWindow : Window
     private const double ExpandedWidth = 340;
     private const double ExpandedHeight = 90;
     private const double CalendarExpandedHeight = 216;
+    private const double MusicExpandedWidth = 380;
+    private const double MusicExpandedHeight = 228;
 
     private readonly IslandViewModel _viewModel;
     private readonly CalendarService _calendarService;
@@ -512,6 +514,14 @@ public partial class IslandWindow : Window
                 CalendarExpandedHeight - 8,
                 Math.Floor(_currentMonitorHeightDip * 0.25) - 8));
             return (ExpandedWidth, height, 24.0);
+        }
+
+        if (state == IslandState.Expanded && _activeTabKey == "music")
+        {
+            double height = Math.Max(1, Math.Min(
+                MusicExpandedHeight,
+                Math.Floor(_currentMonitorHeightDip * 0.25) - 8));
+            return (MusicExpandedWidth, height, 24.0);
         }
 
         if (state == IslandState.Expanded)

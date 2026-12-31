@@ -16,6 +16,7 @@ public sealed class MediaInfo
     public bool CanPrevious { get; init; }
     public bool CanNext { get; init; }
     public bool CanTogglePlayPause { get; init; }
+    public bool CanSeek { get; init; }
     public TimeSpan Position { get; init; }
     public TimeSpan Duration { get; init; }
     public DateTimeOffset LastUpdatedTime { get; init; }

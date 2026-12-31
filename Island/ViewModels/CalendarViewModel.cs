@@ -98,7 +98,7 @@ public sealed class CalendarViewModel : INotifyPropertyChanged, IDisposable
     public ICommand CancelEditorCommand { get; }
     public ICommand DeleteEditingCommand { get; }
 
-    public string MonthYearTitle => _displayMonth.ToString("MMMM yyyy", _localizationService.CurrentCulture);
+    public string MonthYearTitle => _displayMonth.ToString("MMM yyyy", _localizationService.CurrentCulture);
     public string SelectedDateLabel => _selectedDate.ToString("dddd, dd MMM yyyy", _localizationService.CurrentCulture);
 
     public string? SelectedHolidayName =>
