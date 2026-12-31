@@ -80,7 +80,8 @@ public partial class IslandWindow : Window
         {
             new("clock", LocalizationService.GetString("IslandTabClock"), "◷"),
             new("calendar", LocalizationService.GetString("IslandTabCalendar"), "▦"),
-            new("music", LocalizationService.GetString("IslandTabMusic"), "♫")
+            new("music", LocalizationService.GetString("IslandTabMusic"), "♫"),
+            new("timer", LocalizationService.GetString("IslandTabTimer"), "⏱")
         };
         DataContext = _viewModel;
 
@@ -187,7 +188,8 @@ public partial class IslandWindow : Window
     {
         if (e.PropertyName is nameof(IslandViewModel.HasMedia)
             or nameof(IslandViewModel.IsMusicPlaying)
-            or nameof(IslandViewModel.ShowCalendar))
+            or nameof(IslandViewModel.ShowCalendar)
+            or nameof(IslandViewModel.ShowTimer))
         {
             UpdateTabItems();
             if (_activeTabKey == "music" && !_viewModel.HasMedia)
@@ -195,6 +197,10 @@ public partial class IslandWindow : Window
                 SelectTab("clock", animate: false);
             }
             else if (_activeTabKey == "calendar" && !_viewModel.ShowCalendar)
+            {
+                SelectTab("clock", animate: false);
+            }
+            else if (_activeTabKey == "timer" && !_viewModel.ShowTimer)
             {
                 SelectTab("clock", animate: false);
             }
@@ -244,8 +250,10 @@ public partial class IslandWindow : Window
         TabItems[0].Label = LocalizationService.GetString("IslandTabClock");
         TabItems[1].Label = LocalizationService.GetString("IslandTabCalendar");
         TabItems[2].Label = LocalizationService.GetString("IslandTabMusic");
+        TabItems[3].Label = LocalizationService.GetString("IslandTabTimer");
         TabItems[1].IsVisible = _viewModel.ShowCalendar;
         TabItems[2].IsVisible = _viewModel.HasMedia;
+        TabItems[3].IsVisible = _viewModel.ShowTimer;
     }
 
     private void OnSettingsChanged(object? sender, AppSettings e)
@@ -285,6 +293,7 @@ public partial class IslandWindow : Window
         _tabFadeStoryboard?.Stop();
         _tabFadeStoryboard = null;
         _viewModel.SetMusicTabActive(false);
+        _viewModel.SetTimerTabActive(false);
         ExpandedTabContent.Content = null;
         ExpandedTabContent.ContentTemplate = null;
         _calendarViewModel?.Dispose();
@@ -310,6 +319,11 @@ public partial class IslandWindow : Window
                 ExpandedTabContent.Content = _viewModel;
                 ExpandedTabContent.ContentTemplate = (DataTemplate)FindResource("MusicTabTemplate");
                 _viewModel.SetMusicTabActive(true);
+                break;
+            case "timer":
+                ExpandedTabContent.Content = _viewModel;
+                ExpandedTabContent.ContentTemplate = (DataTemplate)FindResource("TimerTabTemplate");
+                _viewModel.SetTimerTabActive(true);
                 break;
             default:
                 _activeTabKey = "clock";
@@ -342,6 +356,7 @@ public partial class IslandWindow : Window
         _tabFadeStoryboard?.Stop();
         _tabFadeStoryboard = null;
         _viewModel.SetMusicTabActive(false);
+        _viewModel.SetTimerTabActive(false);
         ExpandedTabContent.Content = null;
         ExpandedTabContent.ContentTemplate = null;
         ExpandedTabContent.Opacity = 1;

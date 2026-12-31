@@ -76,6 +76,12 @@ public sealed class AppSettings
     [JsonPropertyName("notifyEvents")]
     public bool NotifyEvents { get; set; } = true;
 
+    [JsonPropertyName("showTimer")]
+    public bool ShowTimer { get; set; } = true;
+
+    [JsonPropertyName("timerSound")]
+    public bool TimerSound { get; set; } = true;
+
     [JsonPropertyName("lyricsSources")]
     public List<LyricsSourceSetting> LyricsSources { get; set; } = CreateDefaultLyricsSources();
 
@@ -107,6 +113,8 @@ public sealed class AppSettings
         ShowLyricsOnIdle = ShowLyricsOnIdle,
         ShowCalendar = ShowCalendar,
         NotifyEvents = NotifyEvents,
+        ShowTimer = ShowTimer,
+        TimerSound = TimerSound,
         LyricsSources = LyricsSources.Select(s => new LyricsSourceSetting { Name = s.Name, Enabled = s.Enabled }).ToList()
     };
 }

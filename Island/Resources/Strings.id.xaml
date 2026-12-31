@@ -142,6 +142,19 @@
     <sys:String x:Key="IslandTabClock">Jam</sys:String>
     <sys:String x:Key="IslandTabCalendar">Kalender</sys:String>
     <sys:String x:Key="IslandTabMusic">Musik</sys:String>
+    <sys:String x:Key="IslandTabTimer">Timer</sys:String>
     <sys:String x:Key="MusicLyricsLoading">Memuat lirik...</sys:String>
     <sys:String x:Key="MusicLyricsUnavailable">Lirik tidak tersedia</sys:String>
+
+    <!-- Timer (Fase 5b) -->
+    <sys:String x:Key="TrayMenuShowTimer">Tampilkan tab Timer</sys:String>
+    <sys:String x:Key="TrayMenuTimerSound">Bunyi timer selesai</sys:String>
+    <sys:String x:Key="SecShowTimerTitle">Tampilkan tab Timer</sys:String>
+    <sys:String x:Key="SecTimerSoundTitle">Bunyi saat timer selesai</sys:String>
+    <sys:String x:Key="TimerStartBtn">Mulai</sys:String>
+    <sys:String x:Key="TimerPauseBtn">Jeda</sys:String>
+    <sys:String x:Key="TimerResetBtn">Reset</sys:String>
+    <sys:String x:Key="TimerSetBtn">Set</sys:String>
+    <sys:String x:Key="TimerCustomMinutesPlaceholder">Menit</sys:String>
+    <sys:String x:Key="TimerDoneTitle">Timer selesai</sys:String>
 </ResourceDictionary>

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Media;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
@@ -27,6 +28,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     private readonly MediaService _mediaService;
     private readonly LyricsService _lyricsService;
     private readonly CalendarService _calendarService;
+    private readonly TimerService _timerService;
     private readonly BatteryService _batteryService;
     private readonly VolumeService _volumeService;
     private readonly PrivacyIndicatorService _privacyService;
@@ -35,6 +37,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     private readonly DispatcherTimer _collapseTimer;
     private readonly DispatcherTimer _popupTimer;
     private readonly DispatcherTimer _lyricTimer;
+    private readonly DispatcherTimer _timerUiTimer;
     private readonly Stopwatch _positionStopwatch = new();
     private readonly List<NotificationItem> _notificationQueue = new();
 
@@ -61,6 +64,9 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     private string _idleLyricText = string.Empty;
     private bool _isInstrumentalBreak;
     private bool _isMusicTabActive;
+    private bool _isTimerTabActive;
+    private string _timerDisplayText = "05:00";
+    private string _timerCustomMinutesInput = "15";
     private bool _isLoadingLyrics;
     private int _activeLyricIndex = -2;
     private string _prevLyricText = string.Empty;
@@ -82,6 +88,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         MediaService mediaService,
         LyricsService lyricsService,
         CalendarService calendarService,
+        TimerService timerService,
         BatteryService batteryService,
         VolumeService volumeService,
         PrivacyIndicatorService privacyService,
@@ -94,6 +101,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _mediaService = mediaService;
         _lyricsService = lyricsService;
         _calendarService = calendarService;
+        _timerService = timerService;
         _batteryService = batteryService;
         _volumeService = volumeService;
         _privacyService = privacyService;
@@ -114,6 +122,8 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _volumeService.VolumeNotified += OnVolumeNotified;
         _privacyService.PrivacyChanged += OnPrivacyChanged;
         _calendarService.EventReminderTriggered += OnEventReminderTriggered;
+        _timerService.StateChanged += OnTimerStateChanged;
+        _timerService.Completed += OnTimerCompleted;
 
         _privacyService.SetEnabled(_settingsService.Current.NotifyMicCamera);
 
@@ -138,6 +148,12 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _lyricTimer = new DispatcherTimer(DispatcherPriority.Normal);
         _lyricTimer.Tick += OnLyricTimerTick;
 
+        _timerUiTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _timerUiTimer.Tick += OnTimerUiTick;
+
         OpenSettingsCommand = new RelayCommand(() => OpenSettingsRequested?.Invoke(this, EventArgs.Empty));
         ToggleStartupCommand = new RelayCommand(ToggleStartup);
         SetMonitorPrimaryCommand = new RelayCommand(() => SetMonitorMode("primary"));
@@ -148,6 +164,12 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         ToggleShowLyricsOnIdleCommand = new RelayCommand(() => _settingsService.Update(s => s.ShowLyricsOnIdle = !s.ShowLyricsOnIdle));
         ToggleShowCalendarCommand = new RelayCommand(() => _settingsService.Update(s => s.ShowCalendar = !s.ShowCalendar));
         ToggleNotifyEventsCommand = new RelayCommand(ToggleNotifyEvents);
+        ToggleShowTimerCommand = new RelayCommand(() => _settingsService.Update(s => s.ShowTimer = !s.ShowTimer));
+        ToggleTimerSoundCommand = new RelayCommand(() => _settingsService.Update(s => s.TimerSound = !s.TimerSound));
+        TimerStartPauseCommand = new RelayCommand(OnTimerStartPause);
+        TimerResetCommand = new RelayCommand(() => _timerService.Reset());
+        TimerPresetCommand = new RelayCommand(OnTimerPreset);
+        TimerSetCustomCommand = new RelayCommand(OnTimerSetCustom);
         ExitCommand = new RelayCommand(() => ExitRequested?.Invoke(this, EventArgs.Empty));
 
         MediaPreviousCommand = new RelayCommand(() => _ = _mediaService.PreviousAsync(), () => CanMediaPrevious);
@@ -177,6 +199,12 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleShowLyricsOnIdleCommand { get; }
     public ICommand ToggleShowCalendarCommand { get; }
     public ICommand ToggleNotifyEventsCommand { get; }
+    public ICommand ToggleShowTimerCommand { get; }
+    public ICommand ToggleTimerSoundCommand { get; }
+    public ICommand TimerStartPauseCommand { get; }
+    public ICommand TimerResetCommand { get; }
+    public ICommand TimerPresetCommand { get; }
+    public ICommand TimerSetCustomCommand { get; }
     public ICommand ExitCommand { get; }
     public ICommand MediaPreviousCommand { get; }
     public ICommand MediaPlayPauseCommand { get; }
@@ -213,6 +241,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
             }
 
             SyncLyricDisplayAndSchedule();
+            SyncTimerUiTimer();
             StateChanged?.Invoke(this, _state);
         }
     }
@@ -467,6 +496,48 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public bool IsBatteryPopup => _activePopup?.Kind == NotificationKind.Battery;
     public bool IsVolumePopup => _activePopup?.Kind == NotificationKind.Volume;
     public bool IsEventPopup => _activePopup?.Kind == NotificationKind.Event;
+    public bool IsTimerPopup => _activePopup?.Kind == NotificationKind.Timer;
+
+    public string PopupTimerTitle => _activePopup?.Kind == NotificationKind.Timer
+        ? _activePopup.Title
+        : string.Empty;
+
+    public bool ShowTimer => _settingsService.Current.ShowTimer;
+    public bool TimerSound => _settingsService.Current.TimerSound;
+    public bool IsTimerRunning => _timerService.IsRunning;
+
+    // Prioritas idle: lirik/musik yang sedang play tetap menang
+    public bool ShowIdleTimerBar => IsIslandVisible && ShowTimer && _timerService.IsRunning && !IsMusicPlaying;
+
+    public string TimerDisplayText
+    {
+        get => _timerDisplayText;
+        private set
+        {
+            if (_timerDisplayText != value)
+            {
+                _timerDisplayText = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string TimerStartPauseLabel => _timerService.IsRunning
+        ? LocalizationService.GetString("TimerPauseBtn")
+        : LocalizationService.GetString("TimerStartBtn");
+
+    public string TimerCustomMinutesInput
+    {
+        get => _timerCustomMinutesInput;
+        set
+        {
+            if (_timerCustomMinutesInput != value)
+            {
+                _timerCustomMinutesInput = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     public string PopupEventTitle => _activePopup?.Kind == NotificationKind.Event
         ? _activePopup.Title
@@ -627,6 +698,8 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
             OnPropertyChanged(nameof(HasMedia));
             OnPropertyChanged(nameof(IsMusicPlaying));
             OnPropertyChanged(nameof(ShowIdleLyricsBar));
+            OnPropertyChanged(nameof(ShowIdleTimerBar));
+            SyncTimerUiTimer();
             OnPropertyChanged(nameof(MediaTitle));
             OnPropertyChanged(nameof(MediaArtist));
             OnPropertyChanged(nameof(MediaStatusText));
@@ -1493,6 +1566,11 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(NotifyMicCamera));
         OnPropertyChanged(nameof(ShowCalendar));
         OnPropertyChanged(nameof(NotifyEvents));
+        OnPropertyChanged(nameof(ShowTimer));
+        OnPropertyChanged(nameof(TimerSound));
+        OnPropertyChanged(nameof(ShowIdleTimerBar));
+        OnPropertyChanged(nameof(TimerStartPauseLabel));
+        SyncTimerUiTimer();
         OnPropertyChanged(nameof(IsMicActive));
         OnPropertyChanged(nameof(IsCamActive));
         OnPropertyChanged(nameof(HasPrivacyIndicator));
@@ -1581,6 +1659,8 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _popupTimer.Tick -= OnPopupTimerTick;
         _lyricTimer.Stop();
         _lyricTimer.Tick -= OnLyricTimerTick;
+        _timerUiTimer.Stop();
+        _timerUiTimer.Tick -= OnTimerUiTick;
 
         _mediaService.MediaChanged -= OnMediaChanged;
         _mediaService.TrackChanged -= OnTrackChanged;
@@ -1588,6 +1668,131 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _volumeService.VolumeNotified -= OnVolumeNotified;
         _privacyService.PrivacyChanged -= OnPrivacyChanged;
         _calendarService.EventReminderTriggered -= OnEventReminderTriggered;
+        _timerService.StateChanged -= OnTimerStateChanged;
+        _timerService.Completed -= OnTimerCompleted;
         _settingsService.SettingsChanged -= OnSettingsChanged;
+    }
+
+    public void SetTimerTabActive(bool active)
+    {
+        if (_isTimerTabActive == active)
+        {
+            return;
+        }
+
+        _isTimerTabActive = active;
+        if (active)
+        {
+            UpdateTimerDisplayText();
+        }
+
+        SyncTimerUiTimer();
+    }
+
+    private void OnTimerStartPause()
+    {
+        _timerService.StartOrPause();
+    }
+
+    private void OnTimerPreset(object? parameter)
+    {
+        if (parameter is string s && int.TryParse(s, out int minutes) && minutes > 0)
+        {
+            _timerService.SetDuration(TimeSpan.FromMinutes(minutes));
+        }
+    }
+
+    private void OnTimerSetCustom()
+    {
+        if (double.TryParse(TimerCustomMinutesInput, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.CurrentCulture, out double minutes)
+            && minutes > 0 && minutes <= 1440)
+        {
+            _timerService.SetDuration(TimeSpan.FromMinutes(minutes));
+        }
+    }
+
+    private void OnTimerStateChanged(object? sender, EventArgs e)
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            UpdateTimerDisplayText();
+            OnPropertyChanged(nameof(IsTimerRunning));
+            OnPropertyChanged(nameof(ShowIdleTimerBar));
+            OnPropertyChanged(nameof(TimerStartPauseLabel));
+            SyncTimerUiTimer();
+        });
+    }
+
+    private void OnTimerCompleted(object? sender, EventArgs e)
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (TimerSound)
+            {
+                try
+                {
+                    SystemSounds.Asterisk.Play();
+                }
+                catch
+                {
+                    // Abaikan bila audio sistem gagal
+                }
+            }
+
+            EnqueueNotification(new NotificationItem
+            {
+                Kind = NotificationKind.Timer,
+                Duration = TimeSpan.FromSeconds(5),
+                Title = LocalizationService.GetString("TimerDoneTitle")
+            });
+        });
+    }
+
+    private void OnTimerUiTick(object? sender, EventArgs e)
+    {
+        UpdateTimerDisplayText();
+    }
+
+    private void UpdateTimerDisplayText()
+    {
+        TimerDisplayText = TimerService.FormatRemaining(_timerService.GetRemaining());
+    }
+
+    private void SyncTimerUiTimer()
+    {
+        bool showingInTab = State == IslandState.Expanded && _isTimerTabActive;
+        bool showingInIdle = State == IslandState.Idle && ShowIdleTimerBar;
+        bool shouldTick = _timerService.IsRunning && IsIslandVisible && (showingInTab || showingInIdle);
+
+        if (!shouldTick)
+        {
+            _timerUiTimer.Stop();
+            return;
+        }
+
+        TimeSpan desiredInterval = (showingInIdle && !showingInTab && PowerSaver)
+            ? TimeSpan.FromSeconds(5)
+            : TimeSpan.FromSeconds(1);
+
+        if (_timerUiTimer.Interval != desiredInterval)
+        {
+            _timerUiTimer.Interval = desiredInterval;
+        }
+
+        UpdateTimerDisplayText();
+        if (!_timerUiTimer.IsEnabled)
+        {
+            _timerUiTimer.Start();
+        }
     }
 }

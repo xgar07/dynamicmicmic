@@ -358,6 +358,30 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    public bool ShowTimer
+    {
+        get => _settingsService.Current.ShowTimer;
+        set
+        {
+            if (_settingsService.Current.ShowTimer != value)
+            {
+                _settingsService.Update(s => s.ShowTimer = value);
+            }
+        }
+    }
+
+    public bool TimerSound
+    {
+        get => _settingsService.Current.TimerSound;
+        set
+        {
+            if (_settingsService.Current.TimerSound != value)
+            {
+                _settingsService.Update(s => s.TimerSound = value);
+            }
+        }
+    }
+
     // Musik
     public bool EnableMusic
     {

@@ -49,6 +49,14 @@
                           IsCheckable="True"
                           IsChecked="{Binding NotifyEvents, Mode=OneWay}"
                           Command="{Binding ToggleNotifyEventsCommand}" />
+                <MenuItem Header="{DynamicResource TrayMenuShowTimer}"
+                          IsCheckable="True"
+                          IsChecked="{Binding ShowTimer, Mode=OneWay}"
+                          Command="{Binding ToggleShowTimerCommand}" />
+                <MenuItem Header="{DynamicResource TrayMenuTimerSound}"
+                          IsCheckable="True"
+                          IsChecked="{Binding TimerSound, Mode=OneWay}"
+                          Command="{Binding ToggleTimerSoundCommand}" />
                 <MenuItem Header="{DynamicResource TrayMenuStartWithWindows}"
                           IsCheckable="True"
                           IsChecked="{Binding IsStartWithWindows, Mode=OneWay}"

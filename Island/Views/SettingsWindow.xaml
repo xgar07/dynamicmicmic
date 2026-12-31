@@ -473,13 +473,29 @@
                                 <TextBlock Text="{DynamicResource SecShowCalendarTitle}" FontSize="12.5" VerticalAlignment="Center" />
                                 <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding ShowCalendar}" />
                             </Grid>
-                            <Grid>
+                            <Grid Margin="0,0,0,10">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="{DynamicResource SecNotifyEventsTitle}" FontSize="12.5" VerticalAlignment="Center" />
                                 <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding NotifyEvents}" />
+                            </Grid>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource SecShowTimerTitle}" FontSize="12.5" VerticalAlignment="Center" />
+                                <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding ShowTimer}" />
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource SecTimerSoundTitle}" FontSize="12.5" VerticalAlignment="Center" />
+                                <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding TimerSound}" />
                             </Grid>
                         </StackPanel>
                     </Border>

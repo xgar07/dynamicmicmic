@@ -142,6 +142,19 @@
     <sys:String x:Key="IslandTabClock">Clock</sys:String>
     <sys:String x:Key="IslandTabCalendar">Calendar</sys:String>
     <sys:String x:Key="IslandTabMusic">Music</sys:String>
+    <sys:String x:Key="IslandTabTimer">Timer</sys:String>
     <sys:String x:Key="MusicLyricsLoading">Loading lyrics...</sys:String>
     <sys:String x:Key="MusicLyricsUnavailable">Lyrics unavailable</sys:String>
+
+    <!-- Timer (Phase 5b) -->
+    <sys:String x:Key="TrayMenuShowTimer">Show Timer tab</sys:String>
+    <sys:String x:Key="TrayMenuTimerSound">Timer finished sound</sys:String>
+    <sys:String x:Key="SecShowTimerTitle">Show Timer tab</sys:String>
+    <sys:String x:Key="SecTimerSoundTitle">Sound when timer finishes</sys:String>
+    <sys:String x:Key="TimerStartBtn">Start</sys:String>
+    <sys:String x:Key="TimerPauseBtn">Pause</sys:String>
+    <sys:String x:Key="TimerResetBtn">Reset</sys:String>
+    <sys:String x:Key="TimerSetBtn">Set</sys:String>
+    <sys:String x:Key="TimerCustomMinutesPlaceholder">Minutes</sys:String>
+    <sys:String x:Key="TimerDoneTitle">Timer finished</sys:String>
 </ResourceDictionary>

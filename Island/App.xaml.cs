@@ -23,6 +23,7 @@ public partial class App : Application
     private MediaService? _mediaService;
     private LyricsService? _lyricsService;
     private CalendarService? _calendarService;
+    private TimerService? _timerService;
     private BatteryService? _batteryService;
     private VolumeService? _volumeService;
     private PrivacyIndicatorService? _privacyService;
@@ -68,6 +69,7 @@ public partial class App : Application
         _lyricsService = new LyricsService(_settingsService, _logger);
         _calendarService = new CalendarService(_logger);
         _calendarService.Initialize(_settingsService.Current.NotifyEvents);
+        _timerService = new TimerService(_logger);
         _batteryService = new BatteryService(_logger);
         _volumeService = new VolumeService(_logger);
         _privacyService = new PrivacyIndicatorService(_logger);
@@ -80,6 +82,7 @@ public partial class App : Application
             _mediaService,
             _lyricsService,
             _calendarService,
+            _timerService,
             _batteryService,
             _volumeService,
             _privacyService,
@@ -180,6 +183,9 @@ public partial class App : Application
 
         _calendarService?.Dispose();
         _calendarService = null;
+
+        _timerService?.Dispose();
+        _timerService = null;
 
         _themeService?.Dispose();
         _themeService = null;

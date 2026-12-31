@@ -8,7 +8,8 @@ public enum NotificationKind
     Track,
     Battery,
     Volume,
-    Event
+    Event,
+    Timer
 }
 
 /// <summary>

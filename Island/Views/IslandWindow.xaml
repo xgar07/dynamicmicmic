@@ -59,6 +59,9 @@
         <DataTemplate x:Key="MusicTabTemplate">
             <views:MusicTabView />
         </DataTemplate>
+        <DataTemplate x:Key="TimerTabTemplate">
+            <views:TimerTabView />
+        </DataTemplate>
 
         <!-- Tombol kontrol media flat dan ringan -->
         <Style x:Key="MediaIconButtonStyle" TargetType="Button">
@@ -148,6 +151,9 @@
                                     <DataTrigger Binding="{Binding ShowIdleLyricsBar}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding ShowIdleTimerBar}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
@@ -178,6 +184,24 @@
                                  Margin="4,0,0,0"
                                  VerticalAlignment="Center"
                                  Visibility="{Binding IsCamActive, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+
+                    <!-- 1c. Mode Timer Idle (saat timer berjalan & tidak ada musik yang play) -->
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Visibility="{Binding ShowIdleTimerBar, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="⏱"
+                                   Foreground="{Binding AccentBrush}"
+                                   FontSize="12"
+                                   Margin="0,0,5,0"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding TimerDisplayText}"
+                                   Foreground="{DynamicResource PillTextBrush}"
+                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
                     </StackPanel>
 
                     <!-- 1b. Mode Lirik Idle (saat media aktif & ShowLyricsOnIdle = true) -->
@@ -500,6 +524,36 @@
                                    FontWeight="Bold"
                                    VerticalAlignment="Center"
                                    Margin="10,0,0,0" />
+                    </Grid>
+
+                    <!-- 2e. Pop-up Timer selesai -->
+                    <Grid Visibility="{Binding IsTimerPopup, Converter={StaticResource BoolToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0"
+                                Width="28"
+                                Height="28"
+                                CornerRadius="8"
+                                Background="{DynamicResource PillControlBgBrush}"
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="⏱"
+                                       Foreground="{Binding AccentBrush}"
+                                       FontSize="14"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding PopupTimerTitle}"
+                                   Foreground="{DynamicResource PillTextBrush}"
+                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
                     </Grid>
                 </Grid>
 
