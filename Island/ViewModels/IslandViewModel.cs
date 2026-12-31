@@ -64,6 +64,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     private string _idleLyricText = string.Empty;
     private bool _isInstrumentalBreak;
     private bool _isMusicTabActive;
+    private bool _isClockTabActive;
     private bool _isTimerTabActive;
     private string _timerDisplayText = "05:00";
     private string _timerCustomMinutesInput = "15";
@@ -1495,7 +1496,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         }
 
         // Hanya perbarui detik saat pill sedang mengembang agar tidak memicu render ulang tiap detik saat idle
-        if ((forceExpanded || State == IslandState.Expanded) && !HasMedia)
+        if (forceExpanded || (State == IslandState.Expanded && _isClockTabActive))
         {
             ExpandedTimeText = now.ToString("HH:mm:ss");
         }
@@ -1671,6 +1672,20 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _timerService.StateChanged -= OnTimerStateChanged;
         _timerService.Completed -= OnTimerCompleted;
         _settingsService.SettingsChanged -= OnSettingsChanged;
+    }
+
+    public void SetClockTabActive(bool active)
+    {
+        if (_isClockTabActive == active)
+        {
+            return;
+        }
+
+        _isClockTabActive = active;
+        if (active)
+        {
+            UpdateClockText(forceExpanded: true);
+        }
     }
 
     public void SetTimerTabActive(bool active)

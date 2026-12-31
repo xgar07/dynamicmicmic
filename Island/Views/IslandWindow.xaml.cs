@@ -293,6 +293,7 @@ public partial class IslandWindow : Window
         _tabFadeStoryboard?.Stop();
         _tabFadeStoryboard = null;
         _viewModel.SetMusicTabActive(false);
+        _viewModel.SetClockTabActive(false);
         _viewModel.SetTimerTabActive(false);
         ExpandedTabContent.Content = null;
         ExpandedTabContent.ContentTemplate = null;
@@ -329,6 +330,7 @@ public partial class IslandWindow : Window
                 _activeTabKey = "clock";
                 ExpandedTabContent.Content = _viewModel;
                 ExpandedTabContent.ContentTemplate = (DataTemplate)FindResource("ClockTabTemplate");
+                _viewModel.SetClockTabActive(true);
                 break;
         }
 
@@ -356,6 +358,7 @@ public partial class IslandWindow : Window
         _tabFadeStoryboard?.Stop();
         _tabFadeStoryboard = null;
         _viewModel.SetMusicTabActive(false);
+        _viewModel.SetClockTabActive(false);
         _viewModel.SetTimerTabActive(false);
         ExpandedTabContent.Content = null;
         ExpandedTabContent.ContentTemplate = null;
