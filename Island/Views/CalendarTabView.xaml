@@ -1,18 +1,9 @@
-<Window x:Class="Island.Views.CalendarWindow"
+<UserControl x:Class="Island.Views.CalendarTabView"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        WindowStyle="None"
-        AllowsTransparency="True"
-        Background="Transparent"
-        Topmost="True"
-        ShowInTaskbar="False"
-        ResizeMode="NoResize"
-        Width="340"
-        Height="190"
-        MouseLeave="Window_MouseLeave"
-        Deactivated="Window_Deactivated">
+        Height="174">
 
-    <Window.Resources>
+    <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
         <Style x:Key="MiniBtnStyle" TargetType="Button">
@@ -105,13 +96,13 @@
                 </Setter.Value>
             </Setter>
         </Style>
-    </Window.Resources>
+    </UserControl.Resources>
 
     <Border Background="{DynamicResource SettingsCardBgBrush}"
             BorderBrush="{DynamicResource SettingsBorderBrush}"
             BorderThickness="1"
             CornerRadius="12"
-            Padding="10">
+            Padding="8">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="170" />
@@ -190,7 +181,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Button Style="{StaticResource MiniDayBtnStyle}"
-                                    Command="{Binding DataContext.SelectDayCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    Command="{Binding DataContext.SelectDayCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     CommandParameter="{Binding}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -258,7 +249,7 @@
                                         Padding="2,3"
                                         HorizontalContentAlignment="Stretch"
                                         Cursor="Hand"
-                                        Command="{Binding DataContext.EditEventCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        Command="{Binding DataContext.EditEventCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -335,4 +326,4 @@
             </Grid>
         </Grid>
     </Border>
-</Window>
+</UserControl>

@@ -29,7 +29,6 @@ public partial class App : Application
     private IslandViewModel? _viewModel;
     private IslandWindow? _islandWindow;
     private SettingsWindow? _settingsWindow;
-    private CalendarWindow? _calendarWindow;
     private TaskbarIcon? _trayIcon;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -86,13 +85,18 @@ public partial class App : Application
             _privacyService,
             _logger);
         _viewModel.OpenSettingsRequested += (_, _) => OpenOrFocusSettingsWindow();
-        _viewModel.OpenCalendarRequested += (_, _) => OpenOrToggleCalendarWindow();
         _viewModel.ExitRequested += (_, _) => Shutdown();
 
         _trayIcon = (TaskbarIcon)FindResource("IslandTrayIcon");
         _trayIcon.DataContext = _viewModel;
 
-        _islandWindow = new IslandWindow(_viewModel, _fullscreenWatcher, _batteryService);
+        _islandWindow = new IslandWindow(
+            _viewModel,
+            _calendarService,
+            _settingsService,
+            _localizationService,
+            _fullscreenWatcher,
+            _batteryService);
         MainWindow = _islandWindow;
         _islandWindow.Show();
 
@@ -104,7 +108,7 @@ public partial class App : Application
             OpenOrFocusSettingsWindow();
         }
 
-        _logger.Info("Aplikasi Island Fase 4 berhasil dijalankan.");
+        _logger.Info("Aplikasi Island Fase 5a berhasil dijalankan.");
     }
 
     private void OpenOrFocusSettingsWindow()
@@ -139,38 +143,8 @@ public partial class App : Application
         _settingsWindow.Show();
     }
 
-    private void OpenOrToggleCalendarWindow()
-    {
-        if (_calendarWindow is not null)
-        {
-            _calendarWindow.SafeClose();
-            return;
-        }
-
-        if (_calendarService is null || _settingsService is null || _localizationService is null ||
-            _islandWindow is null || !_settingsService.Current.ShowCalendar)
-        {
-            return;
-        }
-
-        var vm = new CalendarViewModel(_calendarService, _settingsService, _localizationService);
-        _calendarWindow = new CalendarWindow(vm);
-        (double left, double top) = _islandWindow.GetCalendarAnchorDip(_calendarWindow.Width);
-        _calendarWindow.Left = left;
-        _calendarWindow.Top = top;
-        _calendarWindow.Closed += (_, _) => _calendarWindow = null;
-        _calendarWindow.Show();
-        _calendarWindow.Activate();
-    }
-
     protected override void OnExit(ExitEventArgs e)
     {
-        if (_calendarWindow is not null)
-        {
-            _calendarWindow.SafeClose();
-            _calendarWindow = null;
-        }
-
         if (_settingsWindow is not null)
         {
             _settingsWindow.Close();

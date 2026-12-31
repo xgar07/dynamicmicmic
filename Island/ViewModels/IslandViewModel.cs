@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -61,6 +60,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     private TimeSpan _positionAnchor;
     private string _idleLyricText = string.Empty;
     private bool _isInstrumentalBreak;
+    private bool _isMusicTabActive;
     private double _mediaProgress;
     private string _mediaTimeText = string.Empty;
     private NotificationItem? _activePopup;
@@ -91,8 +91,6 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _privacyService = privacyService;
         _logger = logger;
 
-        TodayEvents = new ObservableCollection<CalendarEventItemViewModel>();
-
         // Sinkronkan status autostart dari registry saat startup
         bool startupInRegistry = _startupService.IsEnabled();
         if (_settingsService.Current.StartWithWindows != startupInRegistry)
@@ -107,7 +105,6 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _batteryService.BatteryNotified += OnBatteryNotified;
         _volumeService.VolumeNotified += OnVolumeNotified;
         _privacyService.PrivacyChanged += OnPrivacyChanged;
-        _calendarService.EventsChanged += OnCalendarEventsChanged;
         _calendarService.EventReminderTriggered += OnEventReminderTriggered;
 
         _privacyService.SetEnabled(_settingsService.Current.NotifyMicCamera);
@@ -143,7 +140,6 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         ToggleShowLyricsOnIdleCommand = new RelayCommand(() => _settingsService.Update(s => s.ShowLyricsOnIdle = !s.ShowLyricsOnIdle));
         ToggleShowCalendarCommand = new RelayCommand(() => _settingsService.Update(s => s.ShowCalendar = !s.ShowCalendar));
         ToggleNotifyEventsCommand = new RelayCommand(ToggleNotifyEvents);
-        OpenCalendarCommand = new RelayCommand(() => OpenCalendarRequested?.Invoke(this, EventArgs.Empty));
         ExitCommand = new RelayCommand(() => ExitRequested?.Invoke(this, EventArgs.Empty));
 
         MediaPreviousCommand = new RelayCommand(() => _ = _mediaService.PreviousAsync(), () => CanMediaPrevious);
@@ -157,7 +153,6 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public event PropertyChangedEventHandler? PropertyChanged;
     public event EventHandler<IslandState>? StateChanged;
     public event EventHandler? OpenSettingsRequested;
-    public event EventHandler? OpenCalendarRequested;
     public event EventHandler? MonitorCheckRequested;
     public event EventHandler? MonitorModeChanged;
     public event EventHandler? VisibilityChanged;
@@ -173,9 +168,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleShowLyricsOnIdleCommand { get; }
     public ICommand ToggleShowCalendarCommand { get; }
     public ICommand ToggleNotifyEventsCommand { get; }
-    public ICommand OpenCalendarCommand { get; }
     public ICommand ExitCommand { get; }
-    public ObservableCollection<CalendarEventItemViewModel> TodayEvents { get; }
     public ICommand MediaPreviousCommand { get; }
     public ICommand MediaPlayPauseCommand { get; }
     public ICommand MediaNextCommand { get; }
@@ -198,7 +191,11 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
 
             if (_state == IslandState.Expanded)
             {
-                LoadThumbnailIfNeeded();
+                if (_isMusicTabActive)
+                {
+                    LoadThumbnailIfNeeded();
+                }
+
                 UpdateMediaProgress();
             }
             else
@@ -467,9 +464,6 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public bool NotifyMicCamera => _settingsService.Current.NotifyMicCamera;
     public bool ShowCalendar => _settingsService.Current.ShowCalendar;
     public bool NotifyEvents => _settingsService.Current.NotifyEvents;
-    public bool HasTodayEvents => TodayEvents.Count > 0;
-    public bool ShowTodayEventsList => ShowCalendar && HasTodayEvents;
-    public bool ShowCalendarReadyFallback => !ShowCalendar || !HasTodayEvents;
     public bool PowerSaver => _settingsService.Current.PowerSaver;
     public int AnimationDurationMs => _settingsService.Current.AnimationDurationMs;
     public bool ShowClockWhenIdle => _settingsService.Current.ShowClockWhenIdle;
@@ -496,6 +490,27 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public void CancelCollapse()
     {
         _collapseTimer.Stop();
+    }
+
+    public void SetMusicTabActive(bool active)
+    {
+        if (_isMusicTabActive == active)
+        {
+            return;
+        }
+
+        _isMusicTabActive = active;
+        if (!active)
+        {
+            ReleaseThumbnail();
+            return;
+        }
+
+        if (State == IslandState.Expanded && HasMedia)
+        {
+            LoadThumbnailIfNeeded();
+            UpdateMediaProgress();
+        }
     }
 
     public void SetFullscreenHidden(bool hidden)
@@ -558,7 +573,11 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
 
             if (State == IslandState.Expanded)
             {
-                LoadThumbnailIfNeeded();
+                if (_isMusicTabActive)
+                {
+                    LoadThumbnailIfNeeded();
+                }
+
                 UpdateMediaProgress();
             }
         });
@@ -578,7 +597,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
                 return;
             }
 
-            if (State == IslandState.Expanded)
+            if (State == IslandState.Expanded && _isMusicTabActive)
             {
                 LoadThumbnailIfNeeded(forceReload: true);
             }
@@ -644,22 +663,6 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         });
     }
 
-    private void OnCalendarEventsChanged(object? sender, EventArgs e)
-    {
-        if (_disposed)
-        {
-            return;
-        }
-
-        Application.Current?.Dispatcher.BeginInvoke(() =>
-        {
-            if (!_disposed)
-            {
-                RefreshTodayEvents();
-            }
-        });
-    }
-
     private void OnEventReminderTriggered(object? sender, CalendarEvent ev)
     {
         if (_disposed)
@@ -684,24 +687,6 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
                     : ev.Time
             });
         });
-    }
-
-    private void RefreshTodayEvents()
-    {
-        TodayEvents.Clear();
-        IReadOnlyList<CalendarEvent> list = _calendarService.GetEventsForDate(DateTime.Today);
-        for (int i = 0; i < list.Count && i < 3; i++)
-        {
-            CalendarEvent ev = list[i];
-            string displayTime = string.IsNullOrWhiteSpace(ev.Time)
-                ? "•"
-                : ev.Time;
-            TodayEvents.Add(new CalendarEventItemViewModel(ev.Id, ev.Title, ev.Time, displayTime));
-        }
-
-        OnPropertyChanged(nameof(HasTodayEvents));
-        OnPropertyChanged(nameof(ShowTodayEventsList));
-        OnPropertyChanged(nameof(ShowCalendarReadyFallback));
     }
 
     private void EnqueueNotification(NotificationItem item)
@@ -856,7 +841,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
 
     private void LoadThumbnailIfNeeded(bool forceReload = false)
     {
-        if (!HasMedia || _currentMedia.ThumbnailRef is null)
+        if (!_isMusicTabActive || !HasMedia || _currentMedia.ThumbnailRef is null)
         {
             ReleaseThumbnail();
             return;
@@ -879,7 +864,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _thumbnailCts = cts;
 
         BitmapImage? bitmap = await _mediaService.LoadThumbnailAsync(thumbnailRef);
-        if (_disposed || cts.IsCancellationRequested || State != IslandState.Expanded)
+        if (_disposed || cts.IsCancellationRequested || State != IslandState.Expanded || !_isMusicTabActive)
         {
             return;
         }
@@ -972,7 +957,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     {
         UpdateClockText();
 
-        if (State == IslandState.Expanded && HasMedia)
+        if (State == IslandState.Expanded && HasMedia && _isMusicTabActive)
         {
             UpdateMediaProgress();
         }
@@ -1330,8 +1315,6 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
 
         _themeService.ApplyTheme(settings.Theme, settings.AccentColor);
         _calendarService.SetNotificationsEnabled(settings.NotifyEvents);
-        RefreshTodayEvents();
-
         OnPropertyChanged(nameof(IsStartWithWindows));
         OnPropertyChanged(nameof(IsPrimaryMonitor));
         OnPropertyChanged(nameof(IsCursorMonitor));
@@ -1340,8 +1323,6 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(NotifyMicCamera));
         OnPropertyChanged(nameof(ShowCalendar));
         OnPropertyChanged(nameof(NotifyEvents));
-        OnPropertyChanged(nameof(ShowTodayEventsList));
-        OnPropertyChanged(nameof(ShowCalendarReadyFallback));
         OnPropertyChanged(nameof(IsMicActive));
         OnPropertyChanged(nameof(IsCamActive));
         OnPropertyChanged(nameof(HasPrivacyIndicator));
@@ -1436,7 +1417,6 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _batteryService.BatteryNotified -= OnBatteryNotified;
         _volumeService.VolumeNotified -= OnVolumeNotified;
         _privacyService.PrivacyChanged -= OnPrivacyChanged;
-        _calendarService.EventsChanged -= OnCalendarEventsChanged;
         _calendarService.EventReminderTriggered -= OnEventReminderTriggered;
         _settingsService.SettingsChanged -= OnSettingsChanged;
     }

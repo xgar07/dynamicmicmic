@@ -122,7 +122,7 @@
     <sys:String x:Key="TrayMenuShowCalendar">Show calendar &amp; agenda</sys:String>
     <sys:String x:Key="TrayMenuNotifyEvents">Event reminders</sys:String>
     <sys:String x:Key="SecShowCalendarTitle">Show calendar &amp; agenda</sys:String>
-    <sys:String x:Key="SecShowCalendarDesc">Show today's agenda and mini calendar button when hovered</sys:String>
+    <sys:String x:Key="SecShowCalendarDesc">Show the calendar and agenda tab inside the pill</sys:String>
     <sys:String x:Key="SecNotifyEventsTitle">Agenda reminders</sys:String>
     <sys:String x:Key="SecNotifyEventsDesc">Show a brief pop-up when an event time arrives</sys:String>
     <sys:String x:Key="CalendarOpenTooltip">Open mini calendar</sys:String>
@@ -139,4 +139,7 @@
     <sys:String x:Key="CalendarReminderLabel">Event Reminder</sys:String>
     <sys:String x:Key="CalendarNearestHolidayToday">Holiday: {0} (today)</sys:String>
     <sys:String x:Key="CalendarNearestHolidayFormat">Holiday: {0} - {1} ({2}d left)</sys:String>
+    <sys:String x:Key="IslandTabClock">Clock</sys:String>
+    <sys:String x:Key="IslandTabCalendar">Calendar</sys:String>
+    <sys:String x:Key="IslandTabMusic">Music</sys:String>
 </ResourceDictionary>

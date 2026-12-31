@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -28,10 +29,14 @@ public partial class IslandWindow : Window
     private const double WidthJitterThreshold = 24;
     private const double PopupWidth = 300;
     private const double PopupHeight = 56;
-    private const double ExpandedWidth = 380;
+    private const double ExpandedWidth = 340;
     private const double ExpandedHeight = 90;
+    private const double CalendarExpandedHeight = 216;
 
     private readonly IslandViewModel _viewModel;
+    private readonly CalendarService _calendarService;
+    private readonly SettingsService _settingsService;
+    private readonly LocalizationService _localizationService;
     private readonly FullscreenWatcher _fullscreenWatcher;
     private readonly BatteryService _batteryService;
     private readonly Typeface _lyricTypeface = new(
@@ -49,16 +54,32 @@ public partial class IslandWindow : Window
     private double _lastMeasuredTextWidth;
     private Storyboard? _activeStoryboard;
     private Storyboard? _marqueeStoryboard;
+    private Storyboard? _tabFadeStoryboard;
+    private CalendarViewModel? _calendarViewModel;
+    private string? _activeTabKey;
+    private double _currentMonitorHeightDip = 800;
 
     public IslandWindow(
         IslandViewModel viewModel,
+        CalendarService calendarService,
+        SettingsService settingsService,
+        LocalizationService localizationService,
         FullscreenWatcher fullscreenWatcher,
         BatteryService batteryService)
     {
         InitializeComponent();
         _viewModel = viewModel;
+        _calendarService = calendarService;
+        _settingsService = settingsService;
+        _localizationService = localizationService;
         _fullscreenWatcher = fullscreenWatcher;
         _batteryService = batteryService;
+        TabItems = new ObservableCollection<IslandTabItemViewModel>
+        {
+            new("clock", LocalizationService.GetString("IslandTabClock"), "◷"),
+            new("calendar", LocalizationService.GetString("IslandTabCalendar"), "▦"),
+            new("music", LocalizationService.GetString("IslandTabMusic"), "♫")
+        };
         DataContext = _viewModel;
 
         _viewModel.StateChanged += OnViewModelStateChanged;
@@ -66,9 +87,12 @@ public partial class IslandWindow : Window
         _viewModel.MonitorCheckRequested += OnMonitorCheckRequested;
         _viewModel.MonitorModeChanged += OnMonitorModeChanged;
         _viewModel.VisibilityChanged += OnVisibilityChanged;
+        _settingsService.SettingsChanged += OnSettingsChanged;
 
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
     }
+
+    public ObservableCollection<IslandTabItemViewModel> TabItems { get; }
 
     protected override void OnSourceInitialized(EventArgs e)
     {
@@ -94,6 +118,7 @@ public partial class IslandWindow : Window
         _viewModel.MonitorCheckRequested -= OnMonitorCheckRequested;
         _viewModel.MonitorModeChanged -= OnMonitorModeChanged;
         _viewModel.VisibilityChanged -= OnVisibilityChanged;
+        _settingsService.SettingsChanged -= OnSettingsChanged;
 
         if (_hwnd != IntPtr.Zero)
         {
@@ -101,6 +126,7 @@ public partial class IslandWindow : Window
         }
 
         StopMarquee();
+        ClearExpandedTabContent();
         _activeStoryboard?.Stop();
         base.OnClosed(e);
     }
@@ -143,20 +169,46 @@ public partial class IslandWindow : Window
             StopMarquee();
         }
 
+        if (state == IslandState.Expanded)
+        {
+            ActivateDefaultTab();
+        }
+        else
+        {
+            ClearExpandedTabContent();
+        }
+
         AnimatePill(state);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(IslandViewModel.HasMedia))
+        if (e.PropertyName is nameof(IslandViewModel.HasMedia)
+            or nameof(IslandViewModel.IsMusicPlaying)
+            or nameof(IslandViewModel.ShowCalendar))
         {
-            UpdateExpandedSubPanel();
+            UpdateTabItems();
+            if (_activeTabKey == "music" && !_viewModel.HasMedia)
+            {
+                SelectTab("clock", animate: false);
+            }
+            else if (_activeTabKey == "calendar" && !_viewModel.ShowCalendar)
+            {
+                SelectTab("clock", animate: false);
+            }
         }
-        else if (e.PropertyName is nameof(IslandViewModel.IslandSize)
+        if (e.PropertyName is nameof(IslandViewModel.IslandSize)
             or nameof(IslandViewModel.ShowClockWhenIdle)
             or nameof(IslandViewModel.ShowIdleLyricsBar)
             or nameof(IslandViewModel.PowerSaver))
         {
+            if (e.PropertyName == nameof(IslandViewModel.PowerSaver) && _viewModel.PowerSaver)
+            {
+                _tabFadeStoryboard?.Stop();
+                _tabFadeStoryboard = null;
+                ExpandedTabContent.Opacity = 1;
+            }
+
             if (!_viewModel.ShowIdleLyricsBar)
             {
                 _currentIdleLyricsWidth = 0;
@@ -166,6 +218,10 @@ public partial class IslandWindow : Window
             if (_viewModel.State == IslandState.Idle || e.PropertyName == nameof(IslandViewModel.IslandSize))
             {
                 UpdateAdaptiveLyricsAndWidth();
+            }
+            else if (e.PropertyName == nameof(IslandViewModel.PowerSaver))
+            {
+                AnimatePill(_viewModel.State);
             }
         }
         else if (e.PropertyName is nameof(IslandViewModel.IdleLyricText)
@@ -181,11 +237,119 @@ public partial class IslandWindow : Window
         }
     }
 
-    private void UpdateExpandedSubPanel()
+    private void UpdateTabItems()
     {
-        bool hasMedia = _viewModel.HasMedia;
-        ExpandedMusicContent.Visibility = hasMedia ? Visibility.Visible : Visibility.Collapsed;
-        ExpandedClockContent.Visibility = hasMedia ? Visibility.Collapsed : Visibility.Visible;
+        TabItems[0].Label = LocalizationService.GetString("IslandTabClock");
+        TabItems[1].Label = LocalizationService.GetString("IslandTabCalendar");
+        TabItems[2].Label = LocalizationService.GetString("IslandTabMusic");
+        TabItems[1].IsVisible = _viewModel.ShowCalendar;
+        TabItems[2].IsVisible = _viewModel.HasMedia;
+    }
+
+    private void OnSettingsChanged(object? sender, AppSettings e)
+    {
+        Dispatcher.BeginInvoke(UpdateTabItems);
+    }
+
+    private void ActivateDefaultTab()
+    {
+        UpdateTabItems();
+        SelectTab(_viewModel.IsMusicPlaying ? "music" : "clock", animate: false);
+    }
+
+    private void TabButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string key })
+        {
+            SelectTab(key, animate: true);
+            e.Handled = true;
+        }
+    }
+
+    private void SelectTab(string key, bool animate)
+    {
+        IslandTabItemViewModel? tab = TabItems.FirstOrDefault(item => item.Key == key && item.IsVisible);
+        if (tab is null || _viewModel.State != IslandState.Expanded)
+        {
+            return;
+        }
+
+        _viewModel.CancelCollapse();
+        if (_activeTabKey == key)
+        {
+            return;
+        }
+
+        _tabFadeStoryboard?.Stop();
+        _tabFadeStoryboard = null;
+        _viewModel.SetMusicTabActive(false);
+        ExpandedTabContent.Content = null;
+        ExpandedTabContent.ContentTemplate = null;
+        _calendarViewModel?.Dispose();
+        _calendarViewModel = null;
+
+        foreach (IslandTabItemViewModel item in TabItems)
+        {
+            item.IsSelected = item.Key == key;
+        }
+
+        _activeTabKey = key;
+        switch (key)
+        {
+            case "calendar":
+                _calendarViewModel = new CalendarViewModel(
+                    _calendarService,
+                    _settingsService,
+                    _localizationService);
+                ExpandedTabContent.Content = _calendarViewModel;
+                ExpandedTabContent.ContentTemplate = (DataTemplate)FindResource("CalendarTabTemplate");
+                break;
+            case "music":
+                ExpandedTabContent.Content = _viewModel;
+                ExpandedTabContent.ContentTemplate = (DataTemplate)FindResource("MusicTabTemplate");
+                _viewModel.SetMusicTabActive(true);
+                break;
+            default:
+                _activeTabKey = "clock";
+                ExpandedTabContent.Content = _viewModel;
+                ExpandedTabContent.ContentTemplate = (DataTemplate)FindResource("ClockTabTemplate");
+                break;
+        }
+
+        ExpandedTabContent.Opacity = 1;
+        AnimatePill(IslandState.Expanded);
+        if (animate && !_viewModel.PowerSaver)
+        {
+            var fade = new DoubleAnimation(0, 1, new Duration(TimeSpan.FromMilliseconds(150)));
+            var storyboard = new Storyboard();
+            Storyboard.SetTarget(fade, ExpandedTabContent);
+            Storyboard.SetTargetProperty(fade, new PropertyPath(OpacityProperty));
+            storyboard.Children.Add(fade);
+            storyboard.Completed += (_, _) =>
+            {
+                ExpandedTabContent.Opacity = 1;
+                _tabFadeStoryboard = null;
+            };
+            _tabFadeStoryboard = storyboard;
+            storyboard.Begin();
+        }
+    }
+
+    private void ClearExpandedTabContent()
+    {
+        _tabFadeStoryboard?.Stop();
+        _tabFadeStoryboard = null;
+        _viewModel.SetMusicTabActive(false);
+        ExpandedTabContent.Content = null;
+        ExpandedTabContent.ContentTemplate = null;
+        ExpandedTabContent.Opacity = 1;
+        _calendarViewModel?.Dispose();
+        _calendarViewModel = null;
+        _activeTabKey = null;
+        foreach (IslandTabItemViewModel item in TabItems)
+        {
+            item.IsSelected = false;
+        }
     }
 
     private void UpdateAdaptiveLyricsAndWidth()
@@ -342,6 +506,19 @@ public partial class IslandWindow : Window
     {
         double scale = GetSizeScale();
 
+        if (state == IslandState.Expanded && _activeTabKey == "calendar")
+        {
+            double height = Math.Max(1, Math.Min(
+                CalendarExpandedHeight - 8,
+                Math.Floor(_currentMonitorHeightDip * 0.25) - 8));
+            return (ExpandedWidth, height, 24.0);
+        }
+
+        if (state == IslandState.Expanded)
+        {
+            return (ExpandedWidth, ExpandedHeight, 24.0);
+        }
+
         if (state == IslandState.Idle && _viewModel.ShowIdleLyricsBar)
         {
             double width = _currentIdleLyricsWidth > 0
@@ -379,8 +556,6 @@ public partial class IslandWindow : Window
         IdleContent.IsHitTestVisible = state == IslandState.Idle;
         PopupContent.IsHitTestVisible = state == IslandState.Popup;
         ExpandedContent.IsHitTestVisible = state == IslandState.Expanded;
-
-        UpdateExpandedSubPanel();
 
         if (state == IslandState.Idle)
         {
@@ -471,6 +646,11 @@ public partial class IslandWindow : Window
         if (!_viewModel.IsIslandVisible)
         {
             StopMarquee();
+            ClearExpandedTabContent();
+        }
+        else if (_viewModel.State == IslandState.Expanded)
+        {
+            ActivateDefaultTab();
         }
 
         Visibility = _viewModel.IsIslandVisible ? Visibility.Visible : Visibility.Collapsed;
@@ -506,6 +686,7 @@ public partial class IslandWindow : Window
         double monitorLeftDip = mon.Left / scale;
         double monitorTopDip = mon.Top / scale;
         double monitorWidthDip = mon.Width / scale;
+        _currentMonitorHeightDip = mon.Height / scale;
         _currentMonitorLeftDip = monitorLeftDip;
         _currentMonitorTopDip = monitorTopDip;
         _currentMonitorWidthDip = monitorWidthDip;
@@ -523,12 +704,10 @@ public partial class IslandWindow : Window
         {
             UpdateAdaptiveLyricsAndWidth();
         }
+        else if (_viewModel.State == IslandState.Expanded)
+        {
+            AnimatePill(_viewModel.State);
+        }
     }
 
-    public (double LeftDip, double TopDip) GetCalendarAnchorDip(double calendarWidthDip)
-    {
-        double left = _currentMonitorLeftDip + (_currentMonitorWidthDip - calendarWidthDip) / 2.0;
-        double top = _currentMonitorTopDip + 8 + PillBorder.ActualHeight + 6;
-        return (left, top);
-    }
 }

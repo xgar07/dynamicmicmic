@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Windows;
 using System.Windows.Input;
 using Island.Helpers;
 using Island.Models;
@@ -342,10 +343,18 @@ public sealed class CalendarViewModel : INotifyPropertyChanged, IDisposable
             return;
         }
 
-        BuildDayHeaders();
-        OnPropertyChanged(nameof(MonthYearTitle));
-        RebuildCalendarGrid();
-        RefreshSelectedDateDetails();
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            BuildDayHeaders();
+            OnPropertyChanged(nameof(MonthYearTitle));
+            RebuildCalendarGrid();
+            RefreshSelectedDateDetails();
+        });
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)

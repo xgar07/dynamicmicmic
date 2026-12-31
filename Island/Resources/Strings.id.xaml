@@ -122,7 +122,7 @@
     <sys:String x:Key="TrayMenuShowCalendar">Tampilkan kalender &amp; agenda</sys:String>
     <sys:String x:Key="TrayMenuNotifyEvents">Pengingat agenda</sys:String>
     <sys:String x:Key="SecShowCalendarTitle">Tampilkan kalender &amp; agenda</sys:String>
-    <sys:String x:Key="SecShowCalendarDesc">Menampilkan agenda hari ini dan tombol kalender mini saat di-hover</sys:String>
+    <sys:String x:Key="SecShowCalendarDesc">Tampilkan tab kalender dan agenda di dalam pill</sys:String>
     <sys:String x:Key="SecNotifyEventsTitle">Pengingat waktu agenda</sys:String>
     <sys:String x:Key="SecNotifyEventsDesc">Munculkan pop-up saat jam agenda tiba</sys:String>
     <sys:String x:Key="CalendarOpenTooltip">Buka kalender mini</sys:String>
@@ -139,4 +139,7 @@
     <sys:String x:Key="CalendarReminderLabel">Pengingat Agenda</sys:String>
     <sys:String x:Key="CalendarNearestHolidayToday">Libur: {0} (hari ini)</sys:String>
     <sys:String x:Key="CalendarNearestHolidayFormat">Libur: {0} - {1} ({2} hari lagi)</sys:String>
+    <sys:String x:Key="IslandTabClock">Jam</sys:String>
+    <sys:String x:Key="IslandTabCalendar">Kalender</sys:String>
+    <sys:String x:Key="IslandTabMusic">Musik</sys:String>
 </ResourceDictionary>
