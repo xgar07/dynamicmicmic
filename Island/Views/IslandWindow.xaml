@@ -201,6 +201,8 @@
                                    FontFamily="Segoe UI Variable Text, Segoe UI"
                                    FontSize="13"
                                    FontWeight="SemiBold"
+                                   MinWidth="42"
+                                   Typography.NumeralAlignment="Tabular"
                                    VerticalAlignment="Center" />
                     </StackPanel>
 
@@ -211,12 +213,39 @@
                           Visibility="{Binding ShowIdleLyricsBar, Converter={StaticResource BoolToVis}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
+                        <!-- Chip timer berdampingan di kiri lirik (saat timer berjalan & musik aktif) -->
+                        <StackPanel Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Margin="4,0,6,0"
+                                    Visibility="{Binding ShowIdleTimerBesideLyrics, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="⏱"
+                                       Foreground="{Binding AccentBrush}"
+                                       FontSize="11.5"
+                                       Margin="0,0,4,0"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding TimerDisplayText}"
+                                       Foreground="{DynamicResource PillTextBrush}"
+                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       MinWidth="38"
+                                       Typography.NumeralAlignment="Tabular"
+                                       VerticalAlignment="Center" />
+                            <Border Width="1"
+                                    Height="14"
+                                    Background="{DynamicResource PillBorderBrush}"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center" />
+                        </StackPanel>
+
                         <!-- Thumbnail album kecil 24x24 -->
-                        <Border Grid.Column="0"
+                        <Border Grid.Column="1"
                                 Width="24"
                                 Height="24"
                                 CornerRadius="12"
@@ -241,7 +270,7 @@
 
                         <!-- Satu baris lirik berjalan (marquee bila melebihi maks) atau ikon jeda instrumental -->
                         <Grid x:Name="IdleLyricHost"
-                              Grid.Column="1"
+                              Grid.Column="2"
                               ClipToBounds="True"
                               VerticalAlignment="Center"
                               Height="18">
@@ -280,7 +309,7 @@
                         </Grid>
 
                         <!-- Indikator privasi mic/kamera bila aktif -->
-                        <StackPanel Grid.Column="2"
+                        <StackPanel Grid.Column="3"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Center"
                                     Margin="6,0,0,0">

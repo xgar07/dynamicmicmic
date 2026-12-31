@@ -208,6 +208,7 @@ public partial class IslandWindow : Window
         if (e.PropertyName is nameof(IslandViewModel.IslandSize)
             or nameof(IslandViewModel.ShowClockWhenIdle)
             or nameof(IslandViewModel.ShowIdleLyricsBar)
+            or nameof(IslandViewModel.ShowIdleTimerBesideLyrics)
             or nameof(IslandViewModel.PowerSaver))
         {
             if (e.PropertyName == nameof(IslandViewModel.PowerSaver) && _viewModel.PowerSaver)
@@ -426,6 +427,10 @@ public partial class IslandWindow : Window
     {
         // Border (2) + Grid margin (6+10=16) + thumbnail (24+8=32) + buffer (8)
         double chrome = 58.0;
+        if (_viewModel.ShowIdleTimerBesideLyrics)
+        {
+            chrome += 72.0;
+        }
         if (_viewModel.IsMicActive)
         {
             chrome += 12.0;

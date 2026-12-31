@@ -507,8 +507,10 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public bool TimerSound => _settingsService.Current.TimerSound;
     public bool IsTimerRunning => _timerService.IsRunning;
 
-    // Prioritas idle: lirik/musik yang sedang play tetap menang
-    public bool ShowIdleTimerBar => IsIslandVisible && ShowTimer && _timerService.IsRunning && !IsMusicPlaying;
+    // Pill idle: timer & lirik dapat tampil berdampingan
+    public bool ShowIdleTimerChip => IsIslandVisible && ShowTimer && _timerService.IsRunning;
+    public bool ShowIdleTimerBesideLyrics => ShowIdleTimerChip && ShowIdleLyricsBar;
+    public bool ShowIdleTimerBar => ShowIdleTimerChip && !ShowIdleLyricsBar;
 
     public string TimerDisplayText
     {
@@ -699,7 +701,9 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
             OnPropertyChanged(nameof(HasMedia));
             OnPropertyChanged(nameof(IsMusicPlaying));
             OnPropertyChanged(nameof(ShowIdleLyricsBar));
-            OnPropertyChanged(nameof(ShowIdleTimerBar));
+            OnPropertyChanged(nameof(ShowIdleTimerChip));
+        OnPropertyChanged(nameof(ShowIdleTimerBesideLyrics));
+        OnPropertyChanged(nameof(ShowIdleTimerBar));
             SyncTimerUiTimer();
             OnPropertyChanged(nameof(MediaTitle));
             OnPropertyChanged(nameof(MediaArtist));
@@ -1569,6 +1573,8 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(NotifyEvents));
         OnPropertyChanged(nameof(ShowTimer));
         OnPropertyChanged(nameof(TimerSound));
+        OnPropertyChanged(nameof(ShowIdleTimerChip));
+        OnPropertyChanged(nameof(ShowIdleTimerBesideLyrics));
         OnPropertyChanged(nameof(ShowIdleTimerBar));
         OnPropertyChanged(nameof(TimerStartPauseLabel));
         SyncTimerUiTimer();
@@ -1737,7 +1743,9 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
 
             UpdateTimerDisplayText();
             OnPropertyChanged(nameof(IsTimerRunning));
-            OnPropertyChanged(nameof(ShowIdleTimerBar));
+            OnPropertyChanged(nameof(ShowIdleTimerChip));
+        OnPropertyChanged(nameof(ShowIdleTimerBesideLyrics));
+        OnPropertyChanged(nameof(ShowIdleTimerBar));
             OnPropertyChanged(nameof(TimerStartPauseLabel));
             SyncTimerUiTimer();
         });
@@ -1786,7 +1794,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     private void SyncTimerUiTimer()
     {
         bool showingInTab = State == IslandState.Expanded && _isTimerTabActive;
-        bool showingInIdle = State == IslandState.Idle && ShowIdleTimerBar;
+        bool showingInIdle = State == IslandState.Idle && ShowIdleTimerChip;
         bool shouldTick = _timerService.IsRunning && IsIslandVisible && (showingInTab || showingInIdle);
 
         if (!shouldTick)
