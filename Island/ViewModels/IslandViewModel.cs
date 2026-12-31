@@ -114,6 +114,12 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
             _settingsService.Update(s => s.StartWithWindows = startupInRegistry);
         }
 
+        _timerUiTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _timerUiTimer.Tick += OnTimerUiTick;
+
         ApplySettings(_settingsService.Current);
         _settingsService.SettingsChanged += OnSettingsChanged;
         _mediaService.MediaChanged += OnMediaChanged;
@@ -147,12 +153,6 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
 
         _lyricTimer = new DispatcherTimer(DispatcherPriority.Normal);
         _lyricTimer.Tick += OnLyricTimerTick;
-
-        _timerUiTimer = new DispatcherTimer(DispatcherPriority.Background)
-        {
-            Interval = TimeSpan.FromSeconds(1)
-        };
-        _timerUiTimer.Tick += OnTimerUiTick;
 
         OpenSettingsCommand = new RelayCommand(() => OpenSettingsRequested?.Invoke(this, EventArgs.Empty));
         ToggleStartupCommand = new RelayCommand(ToggleStartup);

@@ -27,7 +27,7 @@ public sealed class LoggerService
 
     public void Error(string message, Exception? ex = null)
     {
-        string full = ex is null ? message : $"{message} | {ex.GetType().Name}: {ex.Message}";
+        string full = ex is null ? message : $"{message} | {ex}";
         Write("ERROR", full);
     }
 

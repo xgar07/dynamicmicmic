@@ -59,6 +59,22 @@ public partial class App : Application
             _logger?.Error("Unhandled UI exception", args.Exception);
             args.Handled = true;
         };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            _logger?.Error("Unobserved task exception", args.Exception);
+            args.SetObserved();
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception ex)
+            {
+                _logger?.Error("Unhandled domain exception", ex);
+            }
+            else
+            {
+                _logger?.Error($"Unhandled domain exception | {args.ExceptionObject}");
+            }
+        };
 
         _themeService = new ThemeService(_logger);
         _themeService.ApplyTheme(_settingsService.Current.Theme, _settingsService.Current.AccentColor);

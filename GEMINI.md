@@ -72,4 +72,5 @@ Island/
 - [ ] Build sukses tanpa error dan tanpa warning penting
 - [ ] Semua kriteria penerimaan fase di `PRD.md` terpenuhi
 - [ ] Target performa dicek dan hasilnya dilaporkan
+- [ ] Setelah menjalankan aplikasi untuk uji/ukur, baca `island.log` dan laporkan baris ERROR sebelum menyatakan selesai.
 - [ ] Ringkasan fase dan cara tes sudah diberikan
