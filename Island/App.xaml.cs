@@ -43,7 +43,7 @@ public partial class App : Application
         _settingsService = new SettingsService(_logger);
         _settingsService.Load();
         _localizationService.ApplyLanguage(_settingsService.Current.Language);
-        _fontService = new FontService(_settingsService);
+        _fontService = new FontService(_settingsService, _logger);
 
         _singleInstanceMutex = new Mutex(true, SingleInstanceMutexName, out bool createdNew);
         if (!createdNew)
@@ -115,7 +115,7 @@ public partial class App : Application
         _trayIcon = (TaskbarIcon)FindResource("IslandTrayIcon");
         _trayIcon.DataContext = _viewModel;
 
-        _islandWindow = new IslandWindow(
+        IslandWindow islandWindow = new(
             _viewModel,
             _calendarService,
             _prayerService,
@@ -123,8 +123,10 @@ public partial class App : Application
             _localizationService,
             _fullscreenWatcher,
             _batteryService);
-        MainWindow = _islandWindow;
-        _islandWindow.Show();
+        _islandWindow = islandWindow;
+        islandWindow.Loaded += OnIslandWindowLoaded;
+        MainWindow = islandWindow;
+        islandWindow.Show();
 
         _volumeService.Start();
         _ = _mediaService.InitializeAsync();
@@ -167,6 +169,17 @@ public partial class App : Application
         _settingsWindow = new SettingsWindow(vm);
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
+    }
+
+    private void OnIslandWindowLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not IslandWindow islandWindow)
+        {
+            return;
+        }
+
+        islandWindow.Loaded -= OnIslandWindowLoaded;
+        _fontService?.LogStartupVerification(islandWindow);
     }
 
     protected override void OnExit(ExitEventArgs e)

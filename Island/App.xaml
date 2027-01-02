@@ -10,7 +10,7 @@
                 <ResourceDictionary Source="Resources/Fonts/Theme.Dark.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <FontFamily x:Key="AppFontFamily">pack://application:,,,/Island;component/Resources/Fonts/static/#Newsreader 14pt</FontFamily>
+            <FontFamily x:Key="AppFontFamily">Segoe UI</FontFamily>
             <Style x:Key="AppControlTextStyle" TargetType="{x:Type Control}">
                 <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
                 <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
