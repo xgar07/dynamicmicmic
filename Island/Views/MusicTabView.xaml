@@ -105,7 +105,6 @@
                            Foreground="{DynamicResource PillTextBrush}"
                            FontFamily="{DynamicResource AppFontFamily}"
                            FontSize="13"
-                           FontWeight="Bold"
                            TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{Binding MediaArtist}"
                            Foreground="{DynamicResource PillMutedTextBrush}"
@@ -227,7 +226,6 @@
                     <TextBlock Text="{Binding CurrentLyricText}"
                                Foreground="{Binding AccentBrush}"
                                FontSize="13"
-                               FontWeight="Bold"
                                TextAlignment="Center"
                                TextTrimming="CharacterEllipsis">
                         <TextBlock.Style>

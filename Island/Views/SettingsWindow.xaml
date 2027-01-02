@@ -19,7 +19,6 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource SettingsMutedTextBrush}" />
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Padding" Value="14,10" />
             <Setter Property="Margin" Value="0,2" />
             <Setter Property="Cursor" Value="Hand" />
@@ -52,7 +51,6 @@
                                 <Setter TargetName="NavBg" Property="Background" Value="{DynamicResource SettingsControlBgBrush}" />
                                 <Setter TargetName="ActiveBar" Property="Background" Value="{DynamicResource AppAccentBrush}" />
                                 <Setter Property="Foreground" Value="{DynamicResource SettingsTextBrush}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -98,7 +96,6 @@
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="OptBorder" Property="BorderBrush" Value="{DynamicResource AppAccentBrush}" />
                                 <Setter TargetName="OptBorder" Property="BorderThickness" Value="1.5" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -158,7 +155,6 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="14,7" />
             <Setter Property="FontSize" Value="12.5" />
-            <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -204,7 +200,6 @@
                                 Margin="0,0,8,0" />
                         <TextBlock Text="{DynamicResource AppTitle}"
                                    FontSize="17"
-                                   FontWeight="Bold"
                                    Foreground="{DynamicResource SettingsTextBrush}" />
                     </StackPanel>
                     <TextBlock Text="{DynamicResource SettingsSubtitle}"
@@ -260,7 +255,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="{DynamicResource SecLanguageTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                                <TextBlock Text="{DynamicResource SecLanguageTitle}" FontSize="13.5" />
                                 <TextBlock Text="{DynamicResource SecLanguageDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -277,7 +272,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="{DynamicResource SecStartupTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                                <TextBlock Text="{DynamicResource SecStartupTitle}" FontSize="13.5" />
                                 <TextBlock Text="{DynamicResource SecStartupDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,0" />
                             </StackPanel>
                             <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding StartWithWindows}" />
@@ -286,7 +281,7 @@
 
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource SecMonitorTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource SecMonitorTitle}" FontSize="13.5" />
                             <TextBlock Text="{DynamicResource SecMonitorDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,10" />
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton GroupName="MonitorGroup" Style="{StaticResource PillOptionStyle}" Content="{DynamicResource TrayMenuMonitorPrimary}" IsChecked="{Binding IsPrimaryMonitor}" />
@@ -297,7 +292,7 @@
 
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource SecBackupTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource SecBackupTitle}" FontSize="13.5" />
                             <TextBlock Text="{DynamicResource SecBackupDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,12" />
                             <StackPanel Orientation="Horizontal">
                                 <Button Style="{StaticResource FlatActionButtonStyle}" Content="{DynamicResource BtnExport}" Command="{Binding ExportCommand}" Margin="0,0,8,0" />
@@ -312,7 +307,7 @@
                 <StackPanel Visibility="{Binding IsAppearanceTab, Converter={StaticResource BoolToVis}}">
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource SecThemeTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource SecThemeTitle}" FontSize="13.5" />
                             <TextBlock Text="{DynamicResource SecThemeDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,10" />
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton GroupName="ThemeGroup" Style="{StaticResource PillOptionStyle}" Content="{DynamicResource ThemeDark}" IsChecked="{Binding IsThemeDark}" />
@@ -324,7 +319,7 @@
 
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource SecFontStyleTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource SecFontStyleTitle}" FontSize="13.5" />
                             <TextBlock Text="{DynamicResource SecFontStyleDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,10" />
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton GroupName="FontStyleGroup" Style="{StaticResource PillOptionStyle}" Content="{DynamicResource FontSerif}" IsChecked="{Binding IsSerifFont}" />
@@ -335,7 +330,7 @@
 
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource SecAccentTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource SecAccentTitle}" FontSize="13.5" />
                             <TextBlock Text="{DynamicResource SecAccentDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,10" />
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton GroupName="AccentGroup" Style="{StaticResource PillOptionStyle}" Padding="8,6" IsChecked="{Binding IsAccentCyan, Mode=OneWay}" Command="{Binding SelectAccentCommand}" CommandParameter="#00E5FF">
@@ -362,7 +357,7 @@
 
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource SecSizeTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource SecSizeTitle}" FontSize="13.5" />
                             <TextBlock Text="{DynamicResource SecSizeDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,10" />
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton GroupName="SizeGroup" Style="{StaticResource PillOptionStyle}" Content="{DynamicResource SizeSmall}" IsChecked="{Binding IsSizeSmall}" />
@@ -380,7 +375,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="{DynamicResource SecPowerSaverTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="{DynamicResource SecPowerSaverTitle}" FontSize="13.5" />
                                     <TextBlock Text="{DynamicResource SecPowerSaverDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding PowerSaver}" />
@@ -398,10 +393,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="{DynamicResource SecAnimDurationTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="{DynamicResource SecAnimDurationTitle}" FontSize="13.5" />
                                     <TextBlock Text="{DynamicResource SecAnimDurationDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,6" />
                                 </StackPanel>
-                                <TextBlock Grid.Column="1" Text="{Binding AnimationDurationLabel}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding AnimationDurationLabel}" FontSize="12.5" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" />
                                 <Slider Grid.Row="1" Grid.ColumnSpan="2" Minimum="150" Maximum="400" TickFrequency="25" IsSnapToTickEnabled="True" Value="{Binding AnimationDurationMs}" />
                             </Grid>
                         </StackPanel>
@@ -421,10 +416,10 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="{DynamicResource SecCollapseDelayTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                                <TextBlock Text="{DynamicResource SecCollapseDelayTitle}" FontSize="13.5" />
                                 <TextBlock Text="{DynamicResource SecCollapseDelayDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,6" />
                             </StackPanel>
-                            <TextBlock Grid.Column="1" Text="{Binding CollapseDelayLabel}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="{Binding CollapseDelayLabel}" FontSize="12.5" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" />
                             <Slider Grid.Row="1" Grid.ColumnSpan="2" Minimum="150" Maximum="1000" TickFrequency="50" IsSnapToTickEnabled="True" Value="{Binding CollapseDelayMs}" />
                         </Grid>
                     </Border>
@@ -437,7 +432,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="{DynamicResource SecShowClockIdleTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="{DynamicResource SecShowClockIdleTitle}" FontSize="13.5" />
                                     <TextBlock Text="{DynamicResource SecShowClockIdleDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding ShowClockWhenIdle}" />
@@ -451,7 +446,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="{DynamicResource SecHideFullscreenTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="{DynamicResource SecHideFullscreenTitle}" FontSize="13.5" />
                                     <TextBlock Text="{DynamicResource SecHideFullscreenDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding HideOnFullscreen}" />
@@ -461,7 +456,7 @@
 
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource SecSystemNotificationsTitle}" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <TextBlock Text="{DynamicResource SecSystemNotificationsTitle}" FontSize="13.5" Margin="0,0,0,10" />
                             <Grid Margin="0,0,0,10">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -523,7 +518,7 @@
 
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource PrayerSettingsTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource PrayerSettingsTitle}" FontSize="13.5" />
                             <TextBlock Text="{DynamicResource PrayerSettingsDesc}"
                                        FontSize="11.5"
                                        Foreground="{DynamicResource SettingsMutedTextBrush}"
@@ -629,7 +624,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="{DynamicResource SecEnableMusicTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="{DynamicResource SecEnableMusicTitle}" FontSize="13.5" />
                                     <TextBlock Text="{DynamicResource SecEnableMusicDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding EnableMusic}" />
@@ -643,7 +638,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="{DynamicResource SecTrackPopupTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="{DynamicResource SecTrackPopupTitle}" FontSize="13.5" />
                                     <TextBlock Text="{DynamicResource SecTrackPopupDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding ShowTrackPopup}" />
@@ -657,7 +652,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="{DynamicResource SecShowLyricsIdleTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="{DynamicResource SecShowLyricsIdleTitle}" FontSize="13.5" />
                                     <TextBlock Text="{DynamicResource SecShowLyricsIdleDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,0" />
                                 </StackPanel>
                                 <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding ShowLyricsOnIdle}" />
@@ -667,7 +662,7 @@
 
                     <Border Style="{StaticResource SettingCardStyle}" IsEnabled="{Binding EnableMusic}">
                         <StackPanel>
-                            <TextBlock Text="{DynamicResource SecLyricsSourcesTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource SecLyricsSourcesTitle}" FontSize="13.5" />
                             <TextBlock Text="{DynamicResource SecLyricsSourcesDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,10" />
 
                             <ItemsControl ItemsSource="{Binding LyricsSources}">
@@ -696,7 +691,6 @@
                                                 <TextBlock Grid.Column="1"
                                                            Text="{Binding Name}"
                                                            FontSize="12.5"
-                                                           FontWeight="Medium"
                                                            VerticalAlignment="Center" />
 
                                                 <Button Grid.Column="2"
@@ -735,11 +729,11 @@
                     <Border Style="{StaticResource SettingCardStyle}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
-                                <TextBlock Text="{DynamicResource AppTitle}" FontSize="18" FontWeight="Bold" />
+                                <TextBlock Text="{DynamicResource AppTitle}" FontSize="18" />
                                 <Border Background="{DynamicResource SettingsControlBgBrush}" CornerRadius="5" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{DynamicResource AboutVersionLabel}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,0,4,0" />
-                                        <TextBlock Text="{Binding AppVersion}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AppAccentBrush}" />
+                                        <TextBlock Text="{Binding AppVersion}" FontSize="11.5" Foreground="{DynamicResource AppAccentBrush}" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

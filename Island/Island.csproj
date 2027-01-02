@@ -17,8 +17,7 @@
   <ItemGroup>
     <Resource Include="Assets\island.ico" />
     <Resource Include="Resources\Fonts\holidays.json" />
-    <Resource Include="Resources\Fonts\static\Newsreader_14pt-Regular.ttf" />
-    <Resource Include="Resources\Fonts\static\Newsreader_14pt-SemiBold.ttf" />
+    <Resource Include="Resources\Fonts\static\Newsreader_9pt-Regular.ttf" />
     <None Include="Resources\Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

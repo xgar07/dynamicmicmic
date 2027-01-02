@@ -7,6 +7,7 @@ namespace Island.Services;
 
 public sealed class FontService : IDisposable
 {
+    private const string SerifFontFamilyName = "Newsreader 9pt";
     private const string FontCollectionUri = "pack://application:,,,/Resources/Fonts/static/";
     private readonly SettingsService _settingsService;
     private readonly LoggerService _logger;
@@ -36,18 +37,18 @@ public sealed class FontService : IDisposable
     {
         FontFamily? family = Fonts.GetFontFamilies(new Uri(FontCollectionUri, UriKind.Absolute))
             .FirstOrDefault(candidate =>
-                candidate.FamilyNames.Values.Contains("Newsreader 14pt", StringComparer.OrdinalIgnoreCase));
+                candidate.FamilyNames.Values.Contains(SerifFontFamilyName, StringComparer.OrdinalIgnoreCase));
         if (family is null)
         {
-            _logger.Error($"Font Newsreader 14pt tidak ditemukan di {FontCollectionUri}");
+            _logger.Error($"Font {SerifFontFamilyName} tidak ditemukan di {FontCollectionUri}");
             return new FontFamily("Segoe UI");
         }
 
         Typeface typeface = new(family, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
         if (!typeface.TryGetGlyphTypeface(out GlyphTypeface glyphTypeface) ||
-            !glyphTypeface.FamilyNames.Values.Contains("Newsreader 14pt", StringComparer.OrdinalIgnoreCase))
+            !glyphTypeface.FamilyNames.Values.Contains(SerifFontFamilyName, StringComparer.OrdinalIgnoreCase))
         {
-            _logger.Error($"Font Newsreader 14pt gagal di-resolve dari {FontCollectionUri}");
+            _logger.Error($"Font {SerifFontFamilyName} gagal di-resolve dari {FontCollectionUri}");
             return new FontFamily("Segoe UI");
         }
 

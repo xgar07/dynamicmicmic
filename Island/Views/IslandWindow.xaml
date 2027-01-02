@@ -34,7 +34,6 @@
                                Foreground="{DynamicResource PillTextBrush}"
                                FontFamily="{DynamicResource AppFontFamily}"
                                FontSize="22"
-                               FontWeight="SemiBold"
                                LineHeight="25" />
                     <TextBlock Text="{Binding DateText}"
                                Foreground="{DynamicResource PillMutedTextBrush}"
@@ -171,7 +170,6 @@
                                    Foreground="{DynamicResource PillTextBrush}"
                                    FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="13"
-                                   FontWeight="SemiBold"
                                    VerticalAlignment="Center"
                                    Visibility="{Binding ShowClockWhenIdle, Converter={StaticResource BoolToVis}}" />
                         <!-- Titik oranye saat mikrofon aktif -->
@@ -205,7 +203,6 @@
                                    Foreground="{DynamicResource PillTextBrush}"
                                    FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="13"
-                                   FontWeight="SemiBold"
                                    MinWidth="42"
                                    Typography.NumeralAlignment="Tabular"
                                    VerticalAlignment="Center" />
@@ -224,7 +221,8 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Chip timer berdampingan di kiri lirik (saat timer berjalan & musik aktif) -->
-                        <StackPanel Grid.Column="0"
+                        <StackPanel x:Name="IdleTimerChip"
+                                    Grid.Column="0"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Center"
                                     Margin="4,0,6,0"
@@ -239,7 +237,6 @@
                                        Foreground="{DynamicResource PillTextBrush}"
                                        FontFamily="{DynamicResource AppFontFamily}"
                                        FontSize="12"
-                                       FontWeight="SemiBold"
                                        MinWidth="38"
                                        Typography.NumeralAlignment="Tabular"
                                        VerticalAlignment="Center" />
@@ -299,8 +296,7 @@
                                            Text="{Binding IdleLyricText}"
                                            Foreground="{DynamicResource PillTextBrush}"
                                            FontFamily="{DynamicResource AppFontFamily}"
-                                           FontSize="12"
-                                           FontWeight="Medium" />
+                                           FontSize="12" />
                             </Canvas>
 
                             <!-- Ikon musik kecil saat jeda instrumental -->
@@ -368,7 +364,6 @@
                                        Foreground="{DynamicResource PillTextBrush}"
                                        FontFamily="{DynamicResource AppFontFamily}"
                                        FontSize="12.5"
-                                       FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding MediaArtist}"
                                        Foreground="{DynamicResource PillMutedTextBrush}"
@@ -382,7 +377,6 @@
                                    Foreground="{Binding AccentBrush}"
                                    FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="10.5"
-                                   FontWeight="SemiBold"
                                    VerticalAlignment="Center"
                                    Margin="8,0,0,0" />
                     </Grid>
@@ -439,7 +433,6 @@
                                    Foreground="{DynamicResource PillTextBrush}"
                                    FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="12.5"
-                                   FontWeight="SemiBold"
                                    VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" />
 
@@ -448,7 +441,6 @@
                                    Foreground="{Binding PopupBatteryBrush}"
                                    FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="15"
-                                   FontWeight="Bold"
                                    VerticalAlignment="Center"
                                    Margin="10,0,0,0" />
                     </Grid>
@@ -497,7 +489,6 @@
                                        Foreground="{DynamicResource PillTextBrush}"
                                        FontFamily="{DynamicResource AppFontFamily}"
                                        FontSize="11.5"
-                                       FontWeight="SemiBold"
                                        Margin="0,0,0,4" />
                             <ProgressBar Style="{StaticResource ThinProgressBarStyle}"
                                          Height="5"
@@ -510,7 +501,6 @@
                                    Foreground="{Binding PopupVolumeBrush}"
                                    FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="14"
-                                   FontWeight="Bold"
                                    VerticalAlignment="Center"
                                    Margin="12,0,0,0" />
                     </Grid>
@@ -541,13 +531,11 @@
                             <TextBlock Text="{DynamicResource CalendarReminderLabel}"
                                        Foreground="{Binding AccentBrush}"
                                        FontFamily="{DynamicResource AppFontFamily}"
-                                       FontSize="10.5"
-                                       FontWeight="SemiBold" />
+                                       FontSize="10.5" />
                             <TextBlock Text="{Binding PopupEventTitle}"
                                        Foreground="{DynamicResource PillTextBrush}"
                                        FontFamily="{DynamicResource AppFontFamily}"
                                        FontSize="12.5"
-                                       FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis" />
                         </StackPanel>
 
@@ -556,7 +544,6 @@
                                    Foreground="{Binding AccentBrush}"
                                    FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="13.5"
-                                   FontWeight="Bold"
                                    VerticalAlignment="Center"
                                    Margin="10,0,0,0" />
                     </Grid>
@@ -587,8 +574,7 @@
                             <TextBlock Text="{Binding PopupTimerTitle}"
                                        Foreground="{DynamicResource PillTextBrush}"
                                        FontFamily="{DynamicResource AppFontFamily}"
-                                       FontSize="12.5"
-                                       FontWeight="SemiBold" />
+                                       FontSize="12.5" />
                             <TextBlock Text="{Binding PopupTimerDurationText}"
                                        Foreground="{DynamicResource PillMutedTextBrush}"
                                        FontFamily="{DynamicResource AppFontFamily}"
@@ -621,7 +607,6 @@
                                    Foreground="{DynamicResource PillTextBrush}"
                                    FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="12.5"
-                                   FontWeight="SemiBold"
                                    VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Grid.Column="2"
@@ -629,7 +614,6 @@
                                    Foreground="{Binding AccentBrush}"
                                    FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="13.5"
-                                   FontWeight="Bold"
                                    VerticalAlignment="Center"
                                    Margin="10,0,0,0" />
                     </Grid>

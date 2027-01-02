@@ -29,7 +29,6 @@
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsNext}" Value="True">
                                             <Setter Property="Foreground" Value="{DynamicResource AppAccentBrush}" />
-                                            <Setter Property="FontWeight" Value="SemiBold" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -46,7 +45,6 @@
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsNext}" Value="True">
                                             <Setter Property="Foreground" Value="{DynamicResource AppAccentBrush}" />
-                                            <Setter Property="FontWeight" Value="Bold" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding IsSunrise}" Value="True">
                                             <Setter Property="Opacity" Value="0.62" />
@@ -63,7 +61,6 @@
         <TextBlock Grid.Row="1"
                    Text="{Binding NextPrayerText}"
                    FontSize="10"
-                   FontWeight="SemiBold"
                    Foreground="{DynamicResource AppAccentBrush}"
                    HorizontalAlignment="Center"
                    Margin="0,1,0,0" />

@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -8,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using Island.Helpers;
 using Island.Models;
 using Island.Services;
@@ -26,6 +26,7 @@ public partial class IslandWindow : Window
     private const double IdleLyricsMinWidth = 140;
     private const double IdleLyricsDefaultWidth = 220;
     private const double IdleLyricsHeight = 34;
+    private const double IdleLyricsTextSafetyMargin = 12;
     private const double WidthJitterThreshold = 24;
     private const double PopupWidth = 300;
     private const double PopupHeight = 56;
@@ -42,11 +43,6 @@ public partial class IslandWindow : Window
     private readonly LocalizationService _localizationService;
     private readonly FullscreenWatcher _fullscreenWatcher;
     private readonly BatteryService _batteryService;
-    private readonly Typeface _lyricTypeface = new(
-        new FontFamily("Segoe UI Variable Text, Segoe UI"),
-        FontStyles.Normal,
-        FontWeights.Medium,
-        FontStretches.Normal);
 
     private IntPtr _hwnd;
     private IntPtr _currentMonitor;
@@ -55,6 +51,9 @@ public partial class IslandWindow : Window
     private double _currentMonitorWidthDip = 1280;
     private double _currentIdleLyricsWidth;
     private double _lastMeasuredTextWidth;
+    private string? _lastMeasuredLyricsText;
+    private string _lastFontStyle = string.Empty;
+    private bool _adaptiveLyricsUpdateQueued;
     private Storyboard? _activeStoryboard;
     private Storyboard? _marqueeStoryboard;
     private Storyboard? _tabFadeStoryboard;
@@ -79,6 +78,7 @@ public partial class IslandWindow : Window
         _calendarService = calendarService;
         _prayerService = prayerService;
         _settingsService = settingsService;
+        _lastFontStyle = settingsService.Current.FontStyle;
         _localizationService = localizationService;
         _fullscreenWatcher = fullscreenWatcher;
         _batteryService = batteryService;
@@ -98,6 +98,7 @@ public partial class IslandWindow : Window
         _viewModel.MonitorModeChanged += OnMonitorModeChanged;
         _viewModel.VisibilityChanged += OnVisibilityChanged;
         _settingsService.SettingsChanged += OnSettingsChanged;
+        Loaded += OnWindowLoaded;
 
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnWindowPreviewMouseLeftButtonDown), true);
@@ -133,6 +134,7 @@ public partial class IslandWindow : Window
         _viewModel.MonitorModeChanged -= OnMonitorModeChanged;
         _viewModel.VisibilityChanged -= OnVisibilityChanged;
         _settingsService.SettingsChanged -= OnSettingsChanged;
+        Loaded -= OnWindowLoaded;
 
         if (_hwnd != IntPtr.Zero)
         {
@@ -334,7 +336,7 @@ public partial class IslandWindow : Window
 
             if (_viewModel.State == IslandState.Idle || e.PropertyName == nameof(IslandViewModel.IslandSize))
             {
-                UpdateAdaptiveLyricsAndWidth();
+                QueueAdaptiveLyricsUpdate();
             }
             else if (e.PropertyName == nameof(IslandViewModel.PowerSaver))
             {
@@ -349,7 +351,7 @@ public partial class IslandWindow : Window
         {
             if (_viewModel.State == IslandState.Idle && _viewModel.ShowIdleLyricsBar)
             {
-                UpdateAdaptiveLyricsAndWidth();
+                QueueAdaptiveLyricsUpdate();
             }
         }
     }
@@ -370,6 +372,36 @@ public partial class IslandWindow : Window
     private void OnSettingsChanged(object? sender, AppSettings e)
     {
         Dispatcher.BeginInvoke(UpdateTabItems);
+        if (!string.Equals(_lastFontStyle, e.FontStyle, StringComparison.Ordinal))
+        {
+            _lastFontStyle = e.FontStyle;
+            _lastMeasuredLyricsText = null;
+            if (_viewModel.State == IslandState.Idle && _viewModel.ShowIdleLyricsBar)
+            {
+                QueueAdaptiveLyricsUpdate();
+            }
+        }
+    }
+
+    private void OnWindowLoaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= OnWindowLoaded;
+        QueueAdaptiveLyricsUpdate();
+    }
+
+    private void QueueAdaptiveLyricsUpdate()
+    {
+        if (_adaptiveLyricsUpdateQueued)
+        {
+            return;
+        }
+
+        _adaptiveLyricsUpdateQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
+        {
+            _adaptiveLyricsUpdateQueued = false;
+            UpdateAdaptiveLyricsAndWidth();
+        }));
     }
 
     private void ActivateDefaultTab()
@@ -524,18 +556,26 @@ public partial class IslandWindow : Window
         StopMarquee();
 
         double scale = GetSizeScale();
-        double minWidth = Math.Round(IdleLyricsMinWidth * scale);
-        double maxWidth = Math.Max(minWidth + 40, Math.Round(_currentMonitorWidthDip * 0.50));
+        double maxWidth = Math.Max(1, Math.Round(_currentMonitorWidthDip * 0.50));
+        double minWidth = Math.Min(Math.Round(IdleLyricsMinWidth * scale), maxWidth);
         double chromeWidth = GetIdleLyricsChromeWidth();
 
-        _lastMeasuredTextWidth = MeasureLyricTextWidth(_viewModel.IdleLyricText);
-        double desiredWidth = Math.Clamp(Math.Ceiling(chromeWidth + _lastMeasuredTextWidth), minWidth, maxWidth);
+        string currentLyricsText = IdleLyricTextBlock.Text;
+        bool lyricsChanged = !string.Equals(currentLyricsText, _lastMeasuredLyricsText, StringComparison.Ordinal);
+        _lastMeasuredTextWidth = MeasureLyricTextWidth();
+        double desiredWidth = Math.Clamp(
+            Math.Ceiling(chromeWidth + _lastMeasuredTextWidth + IdleLyricsTextSafetyMargin),
+            minWidth,
+            maxWidth);
 
-        if (_currentIdleLyricsWidth <= 0 || Math.Abs(desiredWidth - _currentIdleLyricsWidth) >= WidthJitterThreshold)
+        if (_currentIdleLyricsWidth <= 0 ||
+            lyricsChanged ||
+            Math.Abs(desiredWidth - _currentIdleLyricsWidth) >= WidthJitterThreshold)
         {
             _currentIdleLyricsWidth = desiredWidth;
         }
 
+        _lastMeasuredLyricsText = currentLyricsText;
         // Pastikan lebar tidak melebihi batas maksimum monitor saat pindah layar
         _currentIdleLyricsWidth = Math.Clamp(_currentIdleLyricsWidth, minWidth, maxWidth);
 
@@ -549,7 +589,8 @@ public partial class IslandWindow : Window
         double chrome = 58.0;
         if (_viewModel.ShowIdleTimerBesideLyrics)
         {
-            chrome += 72.0;
+            IdleTimerChip.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            chrome += IdleTimerChip.DesiredSize.Width;
         }
         if (_viewModel.IsMicActive)
         {
@@ -564,23 +605,24 @@ public partial class IslandWindow : Window
         return chrome;
     }
 
-    private double MeasureLyricTextWidth(string text)
+    private double MeasureLyricTextWidth()
     {
-        if (string.IsNullOrEmpty(text))
+        if (string.IsNullOrEmpty(IdleLyricTextBlock.Text))
         {
             return 0;
         }
 
-        double pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var formatted = new FormattedText(
-            text,
-            CultureInfo.CurrentUICulture,
-            FlowDirection.LeftToRight,
-            _lyricTypeface,
-            12.0,
-            Brushes.White,
-            pixelsPerDip);
-        return formatted.WidthIncludingTrailingWhitespace;
+        double previousMaxWidth = IdleLyricTextBlock.MaxWidth;
+        IdleLyricTextBlock.SetCurrentValue(FrameworkElement.MaxWidthProperty, double.PositiveInfinity);
+        try
+        {
+            IdleLyricTextBlock.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return IdleLyricTextBlock.DesiredSize.Width;
+        }
+        finally
+        {
+            IdleLyricTextBlock.SetCurrentValue(FrameworkElement.MaxWidthProperty, previousMaxWidth);
+        }
     }
 
     private void UpdateMarqueeForCurrentText(double availableTextWidth)
@@ -855,7 +897,7 @@ public partial class IslandWindow : Window
 
         if (_viewModel.State == IslandState.Idle && _viewModel.ShowIdleLyricsBar)
         {
-            UpdateAdaptiveLyricsAndWidth();
+            QueueAdaptiveLyricsUpdate();
         }
         else if (_viewModel.State == IslandState.Expanded)
         {
