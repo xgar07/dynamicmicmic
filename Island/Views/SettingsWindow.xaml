@@ -140,6 +140,16 @@
             </Setter>
         </Style>
 
+        <Style x:Key="PrayerInputStyle" TargetType="TextBox">
+            <Setter Property="Width" Value="72" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Background" Value="{DynamicResource SettingsControlBgBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SettingsTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
         <!-- Tombol aksi flat -->
         <Style x:Key="FlatActionButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="{DynamicResource SettingsControlBgBrush}" />
@@ -497,6 +507,103 @@
                                 <TextBlock Text="{DynamicResource SecTimerSoundTitle}" FontSize="12.5" VerticalAlignment="Center" />
                                 <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding TimerSound}" />
                             </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource PrayerSettingsTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource PrayerSettingsDesc}"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource SettingsMutedTextBrush}"
+                                       Margin="0,2,0,10" />
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource PrayerShowTab}" FontSize="12.5" VerticalAlignment="Center" />
+                                <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding ShowPrayer}" />
+                            </Grid>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource PrayerNotify}" FontSize="12.5" VerticalAlignment="Center" />
+                                <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding NotifyPrayer}" />
+                            </Grid>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource PrayerSound}" FontSize="12.5" VerticalAlignment="Center" />
+                                <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding PrayerSound}" />
+                            </Grid>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{DynamicResource PrayerReminderMinutes}" FontSize="12.5" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1"
+                                         Style="{StaticResource PrayerInputStyle}"
+                                         Width="54"
+                                         Text="{Binding PrayerReminderMinutesInput, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{DynamicResource PrayerLatitude}" FontSize="11" Foreground="{DynamicResource SettingsMutedTextBrush}" />
+                                    <TextBox Style="{StaticResource PrayerInputStyle}" Text="{Binding LatitudeInput, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="8,0">
+                                    <TextBlock Text="{DynamicResource PrayerLongitude}" FontSize="11" Foreground="{DynamicResource SettingsMutedTextBrush}" />
+                                    <TextBox Style="{StaticResource PrayerInputStyle}" Text="{Binding LongitudeInput, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{DynamicResource PrayerUtcOffset}" FontSize="11" Foreground="{DynamicResource SettingsMutedTextBrush}" />
+                                    <TextBox Style="{StaticResource PrayerInputStyle}" Text="{Binding PrayerUtcOffsetInput, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="{DynamicResource PrayerOffsetsTitle}"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource SettingsMutedTextBrush}"
+                                       Margin="0,0,0,6" />
+                            <UniformGrid Columns="3">
+                                <StackPanel Margin="0,0,6,6">
+                                    <TextBlock Text="{DynamicResource PrayerOffsetFajr}" FontSize="10.5" />
+                                    <TextBox Style="{StaticResource PrayerInputStyle}" Width="56" Text="{Binding FajrOffsetInput, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,6">
+                                    <TextBlock Text="{DynamicResource PrayerOffsetSunrise}" FontSize="10.5" />
+                                    <TextBox Style="{StaticResource PrayerInputStyle}" Width="56" Text="{Binding SunriseOffsetInput, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,6">
+                                    <TextBlock Text="{DynamicResource PrayerOffsetDhuhr}" FontSize="10.5" />
+                                    <TextBox Style="{StaticResource PrayerInputStyle}" Width="56" Text="{Binding DhuhrOffsetInput, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,0">
+                                    <TextBlock Text="{DynamicResource PrayerOffsetAsr}" FontSize="10.5" />
+                                    <TextBox Style="{StaticResource PrayerInputStyle}" Width="56" Text="{Binding AsrOffsetInput, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,0">
+                                    <TextBlock Text="{DynamicResource PrayerOffsetMaghrib}" FontSize="10.5" />
+                                    <TextBox Style="{StaticResource PrayerInputStyle}" Width="56" Text="{Binding MaghribOffsetInput, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,0">
+                                    <TextBlock Text="{DynamicResource PrayerOffsetIsha}" FontSize="10.5" />
+                                    <TextBox Style="{StaticResource PrayerInputStyle}" Width="56" Text="{Binding IshaOffsetInput, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </UniformGrid>
                         </StackPanel>
                     </Border>
                 </StackPanel>

@@ -23,6 +23,7 @@ public partial class App : Application
     private MediaService? _mediaService;
     private LyricsService? _lyricsService;
     private CalendarService? _calendarService;
+    private PrayerService? _prayerService;
     private TimerService? _timerService;
     private BatteryService? _batteryService;
     private VolumeService? _volumeService;
@@ -85,6 +86,8 @@ public partial class App : Application
         _lyricsService = new LyricsService(_settingsService, _logger);
         _calendarService = new CalendarService(_logger);
         _calendarService.Initialize(_settingsService.Current.NotifyEvents);
+        _prayerService = new PrayerService(_settingsService, _logger);
+        _prayerService.Initialize();
         _timerService = new TimerService(_logger);
         _batteryService = new BatteryService(_logger);
         _volumeService = new VolumeService(_logger);
@@ -98,6 +101,7 @@ public partial class App : Application
             _mediaService,
             _lyricsService,
             _calendarService,
+            _prayerService,
             _timerService,
             _batteryService,
             _volumeService,
@@ -112,6 +116,7 @@ public partial class App : Application
         _islandWindow = new IslandWindow(
             _viewModel,
             _calendarService,
+            _prayerService,
             _settingsService,
             _localizationService,
             _fullscreenWatcher,
@@ -199,6 +204,9 @@ public partial class App : Application
 
         _calendarService?.Dispose();
         _calendarService = null;
+
+        _prayerService?.Dispose();
+        _prayerService = null;
 
         _timerService?.Dispose();
         _timerService = null;

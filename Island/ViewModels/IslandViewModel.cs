@@ -28,6 +28,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     private readonly MediaService _mediaService;
     private readonly LyricsService _lyricsService;
     private readonly CalendarService _calendarService;
+    private readonly PrayerService _prayerService;
     private readonly TimerService _timerService;
     private readonly BatteryService _batteryService;
     private readonly VolumeService _volumeService;
@@ -89,6 +90,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         MediaService mediaService,
         LyricsService lyricsService,
         CalendarService calendarService,
+        PrayerService prayerService,
         TimerService timerService,
         BatteryService batteryService,
         VolumeService volumeService,
@@ -102,6 +104,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _mediaService = mediaService;
         _lyricsService = lyricsService;
         _calendarService = calendarService;
+        _prayerService = prayerService;
         _timerService = timerService;
         _batteryService = batteryService;
         _volumeService = volumeService;
@@ -129,6 +132,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _volumeService.VolumeNotified += OnVolumeNotified;
         _privacyService.PrivacyChanged += OnPrivacyChanged;
         _calendarService.EventReminderTriggered += OnEventReminderTriggered;
+        _prayerService.PrayerNotificationTriggered += OnPrayerNotificationTriggered;
         _timerService.StateChanged += OnTimerStateChanged;
         _timerService.Completed += OnTimerCompleted;
 
@@ -167,6 +171,9 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         ToggleNotifyEventsCommand = new RelayCommand(ToggleNotifyEvents);
         ToggleShowTimerCommand = new RelayCommand(() => _settingsService.Update(s => s.ShowTimer = !s.ShowTimer));
         ToggleTimerSoundCommand = new RelayCommand(() => _settingsService.Update(s => s.TimerSound = !s.TimerSound));
+        ToggleShowPrayerCommand = new RelayCommand(() => _settingsService.Update(s => s.ShowPrayer = !s.ShowPrayer));
+        ToggleNotifyPrayerCommand = new RelayCommand(() => _settingsService.Update(s => s.NotifyPrayer = !s.NotifyPrayer));
+        TogglePrayerSoundCommand = new RelayCommand(() => _settingsService.Update(s => s.PrayerSound = !s.PrayerSound));
         TimerStartPauseCommand = new RelayCommand(OnTimerStartPause);
         TimerResetCommand = new RelayCommand(() => _timerService.Reset());
         TimerPresetCommand = new RelayCommand(OnTimerPreset);
@@ -202,6 +209,9 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public ICommand ToggleNotifyEventsCommand { get; }
     public ICommand ToggleShowTimerCommand { get; }
     public ICommand ToggleTimerSoundCommand { get; }
+    public ICommand ToggleShowPrayerCommand { get; }
+    public ICommand ToggleNotifyPrayerCommand { get; }
+    public ICommand TogglePrayerSoundCommand { get; }
     public ICommand TimerStartPauseCommand { get; }
     public ICommand TimerResetCommand { get; }
     public ICommand TimerPresetCommand { get; }
@@ -498,6 +508,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
     public bool IsVolumePopup => _activePopup?.Kind == NotificationKind.Volume;
     public bool IsEventPopup => _activePopup?.Kind == NotificationKind.Event;
     public bool IsTimerPopup => _activePopup?.Kind == NotificationKind.Timer;
+    public bool IsPrayerPopup => _activePopup?.Kind == NotificationKind.Prayer;
 
     public string PopupTimerTitle => _activePopup?.Kind == NotificationKind.Timer
         ? _activePopup.Title
@@ -509,6 +520,9 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
 
     public bool ShowTimer => _settingsService.Current.ShowTimer;
     public bool TimerSound => _settingsService.Current.TimerSound;
+    public bool ShowPrayer => _settingsService.Current.ShowPrayer;
+    public bool NotifyPrayer => _settingsService.Current.NotifyPrayer;
+    public bool PrayerSound => _settingsService.Current.PrayerSound;
     public bool IsTimerRunning => _timerService.IsRunning;
 
     // Pill idle: timer & lirik dapat tampil berdampingan
@@ -551,6 +565,14 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         : string.Empty;
 
     public string PopupEventTimeText => _activePopup?.Kind == NotificationKind.Event
+        ? _activePopup.Subtitle
+        : string.Empty;
+
+    public string PopupPrayerTitle => _activePopup?.Kind == NotificationKind.Prayer
+        ? _activePopup.Title
+        : string.Empty;
+
+    public string PopupPrayerTimeText => _activePopup?.Kind == NotificationKind.Prayer
         ? _activePopup.Subtitle
         : string.Empty;
 
@@ -855,6 +877,54 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         });
     }
 
+    private void OnPrayerNotificationTriggered(object? sender, PrayerNotificationEventArgs args)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_disposed || !NotifyPrayer)
+            {
+                return;
+            }
+
+            if (PrayerSound)
+            {
+                try
+                {
+                    SystemSounds.Asterisk.Play();
+                }
+                catch (Exception ex)
+                {
+                    _logger.Error("Gagal memutar bunyi pengingat ibadah", ex);
+                }
+            }
+
+            string prayerSuffix = args.PrayerKey switch
+            {
+                "fajr" => "Fajr",
+                "dhuhr" => "Dhuhr",
+                "asr" => "Asr",
+                "maghrib" => "Maghrib",
+                "isha" => "Isha",
+                _ => throw new ArgumentOutOfRangeException(nameof(args), args.PrayerKey, "Nama waktu salat tidak dikenal.")
+            };
+            string prayerName = LocalizationService.GetString($"PrayerName{prayerSuffix}");
+            EnqueueNotification(new NotificationItem
+            {
+                Kind = NotificationKind.Prayer,
+                Duration = TimeSpan.FromSeconds(6),
+                Title = string.Format(
+                    LocalizationService.GetString(args.IsReminder ? "PrayerReminderTitleFormat" : "PrayerNotificationTitleFormat"),
+                    prayerName),
+                Subtitle = args.PrayerTime.ToString("HH:mm")
+            });
+        });
+    }
+
     private void EnqueueNotification(NotificationItem item)
     {
         if (!IsIslandVisible)
@@ -943,6 +1013,11 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
                 continue;
             }
 
+            if (next.Kind == NotificationKind.Prayer && !NotifyPrayer)
+            {
+                continue;
+            }
+
             ShowPopup(next);
             return;
         }
@@ -994,8 +1069,11 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(IsVolumePopup));
         OnPropertyChanged(nameof(IsEventPopup));
         OnPropertyChanged(nameof(IsTimerPopup));
+        OnPropertyChanged(nameof(IsPrayerPopup));
         OnPropertyChanged(nameof(PopupEventTitle));
         OnPropertyChanged(nameof(PopupEventTimeText));
+        OnPropertyChanged(nameof(PopupPrayerTitle));
+        OnPropertyChanged(nameof(PopupPrayerTimeText));
         OnPropertyChanged(nameof(PopupTimerTitle));
         OnPropertyChanged(nameof(PopupTimerDurationText));
         OnPropertyChanged(nameof(PopupBatteryTitle));
@@ -1580,6 +1658,9 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         OnPropertyChanged(nameof(NotifyEvents));
         OnPropertyChanged(nameof(ShowTimer));
         OnPropertyChanged(nameof(TimerSound));
+        OnPropertyChanged(nameof(ShowPrayer));
+        OnPropertyChanged(nameof(NotifyPrayer));
+        OnPropertyChanged(nameof(PrayerSound));
         OnPropertyChanged(nameof(ShowIdleTimerChip));
         OnPropertyChanged(nameof(ShowIdleTimerBesideLyrics));
         OnPropertyChanged(nameof(ShowIdleTimerBar));
@@ -1682,6 +1763,7 @@ public sealed class IslandViewModel : INotifyPropertyChanged, IDisposable
         _volumeService.VolumeNotified -= OnVolumeNotified;
         _privacyService.PrivacyChanged -= OnPrivacyChanged;
         _calendarService.EventReminderTriggered -= OnEventReminderTriggered;
+        _prayerService.PrayerNotificationTriggered -= OnPrayerNotificationTriggered;
         _timerService.StateChanged -= OnTimerStateChanged;
         _timerService.Completed -= OnTimerCompleted;
         _settingsService.SettingsChanged -= OnSettingsChanged;

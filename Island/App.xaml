@@ -57,6 +57,18 @@
                           IsCheckable="True"
                           IsChecked="{Binding TimerSound, Mode=OneWay}"
                           Command="{Binding ToggleTimerSoundCommand}" />
+                <MenuItem Header="{DynamicResource TrayMenuShowPrayer}"
+                          IsCheckable="True"
+                          IsChecked="{Binding ShowPrayer, Mode=OneWay}"
+                          Command="{Binding ToggleShowPrayerCommand}" />
+                <MenuItem Header="{DynamicResource TrayMenuNotifyPrayer}"
+                          IsCheckable="True"
+                          IsChecked="{Binding NotifyPrayer, Mode=OneWay}"
+                          Command="{Binding ToggleNotifyPrayerCommand}" />
+                <MenuItem Header="{DynamicResource TrayMenuPrayerSound}"
+                          IsCheckable="True"
+                          IsChecked="{Binding PrayerSound, Mode=OneWay}"
+                          Command="{Binding TogglePrayerSoundCommand}" />
                 <MenuItem Header="{DynamicResource TrayMenuStartWithWindows}"
                           IsCheckable="True"
                           IsChecked="{Binding IsStartWithWindows, Mode=OneWay}"

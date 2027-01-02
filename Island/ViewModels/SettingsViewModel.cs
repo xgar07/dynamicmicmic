@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -27,6 +28,17 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 
     private int _selectedTabIndex;
     private bool _disposed;
+    private string _latitudeInput = string.Empty;
+    private string _longitudeInput = string.Empty;
+    private string _prayerUtcOffsetInput = string.Empty;
+    private string _fajrOffsetInput = "0";
+    private string _sunriseOffsetInput = "0";
+    private string _dhuhrOffsetInput = "0";
+    private string _asrOffsetInput = "0";
+    private string _maghribOffsetInput = "0";
+    private string _ishaOffsetInput = "0";
+    private string _prayerReminderMinutesInput = "10";
+    private bool _updatingPrayerInput;
 
     public SettingsViewModel(
         SettingsService settingsService,
@@ -44,6 +56,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         _logger = logger;
 
         _settingsService.SettingsChanged += OnSettingsChanged;
+        SyncPrayerInputsFromSettings();
 
         SelectTabCommand = new RelayCommand(p =>
         {
@@ -382,6 +395,105 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    public bool ShowPrayer
+    {
+        get => _settingsService.Current.ShowPrayer;
+        set
+        {
+            if (_settingsService.Current.ShowPrayer != value)
+            {
+                _settingsService.Update(s => s.ShowPrayer = value);
+            }
+        }
+    }
+
+    public bool NotifyPrayer
+    {
+        get => _settingsService.Current.NotifyPrayer;
+        set
+        {
+            if (_settingsService.Current.NotifyPrayer != value)
+            {
+                _settingsService.Update(s => s.NotifyPrayer = value);
+            }
+        }
+    }
+
+    public bool PrayerSound
+    {
+        get => _settingsService.Current.PrayerSound;
+        set
+        {
+            if (_settingsService.Current.PrayerSound != value)
+            {
+                _settingsService.Update(s => s.PrayerSound = value);
+            }
+        }
+    }
+
+    public string PrayerReminderMinutesInput
+    {
+        get => _prayerReminderMinutesInput;
+        set
+        {
+            SetField(ref _prayerReminderMinutesInput, value);
+            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int minutes)
+                && minutes is >= 0 and <= 180)
+            {
+                UpdatePrayerSettings(s => s.PrayerReminderMinutes = minutes);
+            }
+        }
+    }
+
+    public string LatitudeInput
+    {
+        get => _latitudeInput;
+        set
+        {
+            SetField(ref _latitudeInput, value);
+            if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double latitude)
+                && latitude is >= -90 and <= 90)
+            {
+                UpdatePrayerSettings(s => s.Latitude = latitude);
+            }
+        }
+    }
+
+    public string LongitudeInput
+    {
+        get => _longitudeInput;
+        set
+        {
+            SetField(ref _longitudeInput, value);
+            if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double longitude)
+                && longitude is >= -180 and <= 180)
+            {
+                UpdatePrayerSettings(s => s.Longitude = longitude);
+            }
+        }
+    }
+
+    public string PrayerUtcOffsetInput
+    {
+        get => _prayerUtcOffsetInput;
+        set
+        {
+            SetField(ref _prayerUtcOffsetInput, value);
+            if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double offset)
+                && offset is >= -12 and <= 14)
+            {
+                UpdatePrayerSettings(s => s.PrayerUtcOffsetHours = offset);
+            }
+        }
+    }
+
+    public string FajrOffsetInput { get => _fajrOffsetInput; set => SetPrayerOffsetInput(ref _fajrOffsetInput, "fajr", value); }
+    public string SunriseOffsetInput { get => _sunriseOffsetInput; set => SetPrayerOffsetInput(ref _sunriseOffsetInput, "sunrise", value); }
+    public string DhuhrOffsetInput { get => _dhuhrOffsetInput; set => SetPrayerOffsetInput(ref _dhuhrOffsetInput, "dhuhr", value); }
+    public string AsrOffsetInput { get => _asrOffsetInput; set => SetPrayerOffsetInput(ref _asrOffsetInput, "asr", value); }
+    public string MaghribOffsetInput { get => _maghribOffsetInput; set => SetPrayerOffsetInput(ref _maghribOffsetInput, "maghrib", value); }
+    public string IshaOffsetInput { get => _ishaOffsetInput; set => SetPrayerOffsetInput(ref _ishaOffsetInput, "isha", value); }
+
     // Musik
     public bool EnableMusic
     {
@@ -564,7 +676,79 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
     {
         // Sinkronkan seluruh binding saat pengaturan diubah dari tray atau impor/reset
         SyncLyricsSourcesFromSettings();
+        if (!_updatingPrayerInput)
+        {
+            SyncPrayerInputsFromSettings();
+        }
+
         OnPropertyChanged(string.Empty);
+    }
+
+    private void SyncPrayerInputsFromSettings()
+    {
+        AppSettings settings = _settingsService.Current;
+        _latitudeInput = settings.Latitude.ToString("0.####", CultureInfo.InvariantCulture);
+        _longitudeInput = settings.Longitude.ToString("0.####", CultureInfo.InvariantCulture);
+        _prayerUtcOffsetInput = settings.PrayerUtcOffsetHours.ToString("0.##", CultureInfo.InvariantCulture);
+        _prayerReminderMinutesInput = settings.PrayerReminderMinutes.ToString(CultureInfo.InvariantCulture);
+        _fajrOffsetInput = GetPrayerOffset("fajr");
+        _sunriseOffsetInput = GetPrayerOffset("sunrise");
+        _dhuhrOffsetInput = GetPrayerOffset("dhuhr");
+        _asrOffsetInput = GetPrayerOffset("asr");
+        _maghribOffsetInput = GetPrayerOffset("maghrib");
+        _ishaOffsetInput = GetPrayerOffset("isha");
+    }
+
+    private string GetPrayerOffset(string key)
+        => _settingsService.Current.PrayerOffsets.TryGetValue(key, out int minutes)
+            ? minutes.ToString(CultureInfo.InvariantCulture)
+            : "0";
+
+    private void SetPrayerOffsetInput(ref string field, string key, string value)
+    {
+        if (field == value)
+        {
+            return;
+        }
+
+        field = value;
+        OnPropertyChanged(key switch
+        {
+            "fajr" => nameof(FajrOffsetInput),
+            "sunrise" => nameof(SunriseOffsetInput),
+            "dhuhr" => nameof(DhuhrOffsetInput),
+            "asr" => nameof(AsrOffsetInput),
+            "maghrib" => nameof(MaghribOffsetInput),
+            "isha" => nameof(IshaOffsetInput),
+            _ => null
+        });
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int minutes)
+            && minutes is >= -10 and <= 10)
+        {
+            UpdatePrayerSettings(s => s.PrayerOffsets[key] = minutes);
+        }
+    }
+
+    private void UpdatePrayerSettings(Action<AppSettings> update)
+    {
+        _updatingPrayerInput = true;
+        try
+        {
+            _settingsService.Update(update);
+        }
+        finally
+        {
+            _updatingPrayerInput = false;
+        }
+    }
+
+    private void SetField(ref string field, string value, [CallerMemberName] string? propertyName = null)
+    {
+        if (field != value)
+        {
+            field = value;
+            OnPropertyChanged(propertyName);
+        }
     }
 
     private void SyncLyricsSourcesFromSettings()

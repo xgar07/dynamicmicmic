@@ -82,8 +82,42 @@ public sealed class AppSettings
     [JsonPropertyName("timerSound")]
     public bool TimerSound { get; set; } = true;
 
+    [JsonPropertyName("showPrayer")]
+    public bool ShowPrayer { get; set; } = true;
+
+    [JsonPropertyName("notifyPrayer")]
+    public bool NotifyPrayer { get; set; } = true;
+
+    [JsonPropertyName("prayerReminderMinutes")]
+    public int PrayerReminderMinutes { get; set; } = 10;
+
+    [JsonPropertyName("prayerSound")]
+    public bool PrayerSound { get; set; }
+
+    [JsonPropertyName("latitude")]
+    public double Latitude { get; set; } = -6.8886;
+
+    [JsonPropertyName("longitude")]
+    public double Longitude { get; set; } = 109.6753;
+
+    [JsonPropertyName("prayerUtcOffsetHours")]
+    public double PrayerUtcOffsetHours { get; set; } = 7;
+
+    [JsonPropertyName("prayerOffsets")]
+    public Dictionary<string, int> PrayerOffsets { get; set; } = CreateDefaultPrayerOffsets();
+
     [JsonPropertyName("lyricsSources")]
     public List<LyricsSourceSetting> LyricsSources { get; set; } = CreateDefaultLyricsSources();
+
+    public static Dictionary<string, int> CreateDefaultPrayerOffsets() => new(StringComparer.Ordinal)
+    {
+        ["fajr"] = 0,
+        ["sunrise"] = 0,
+        ["dhuhr"] = 0,
+        ["asr"] = 0,
+        ["maghrib"] = 0,
+        ["isha"] = 0
+    };
 
     public static List<LyricsSourceSetting> CreateDefaultLyricsSources() => new()
     {
@@ -115,6 +149,14 @@ public sealed class AppSettings
         NotifyEvents = NotifyEvents,
         ShowTimer = ShowTimer,
         TimerSound = TimerSound,
+        ShowPrayer = ShowPrayer,
+        NotifyPrayer = NotifyPrayer,
+        PrayerReminderMinutes = PrayerReminderMinutes,
+        PrayerSound = PrayerSound,
+        Latitude = Latitude,
+        Longitude = Longitude,
+        PrayerUtcOffsetHours = PrayerUtcOffsetHours,
+        PrayerOffsets = PrayerOffsets.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal),
         LyricsSources = LyricsSources.Select(s => new LyricsSourceSetting { Name = s.Name, Enabled = s.Enabled }).ToList()
     };
 }

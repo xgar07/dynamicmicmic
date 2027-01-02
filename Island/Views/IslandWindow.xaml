@@ -62,6 +62,9 @@
         <DataTemplate x:Key="TimerTabTemplate">
             <views:TimerTabView />
         </DataTemplate>
+        <DataTemplate x:Key="PrayerTabTemplate">
+            <views:PrayerTabView />
+        </DataTemplate>
 
         <!-- Tombol kontrol media flat dan ringan -->
         <Style x:Key="MediaIconButtonStyle" TargetType="Button">
@@ -587,6 +590,43 @@
                                        FontFamily="Segoe UI Variable Text, Segoe UI"
                                        FontSize="10.5" />
                         </StackPanel>
+                    </Grid>
+
+                    <Grid Visibility="{Binding IsPrayerPopup, Converter={StaticResource BoolToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0"
+                                Width="28"
+                                Height="28"
+                                CornerRadius="8"
+                                Background="{DynamicResource PillControlBgBrush}"
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="☾"
+                                       Foreground="{Binding AccentBrush}"
+                                       FontSize="18"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding PopupPrayerTitle}"
+                                   Foreground="{DynamicResource PillTextBrush}"
+                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding PopupPrayerTimeText}"
+                                   Foreground="{Binding AccentBrush}"
+                                   FontFamily="Segoe UI Variable Display, Segoe UI"
+                                   FontSize="13.5"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"
+                                   Margin="10,0,0,0" />
                     </Grid>
                 </Grid>
 

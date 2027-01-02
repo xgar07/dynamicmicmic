@@ -9,7 +9,8 @@ public enum NotificationKind
     Battery,
     Volume,
     Event,
-    Timer
+    Timer,
+    Prayer
 }
 
 /// <summary>

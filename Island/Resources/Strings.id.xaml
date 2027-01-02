@@ -158,4 +158,35 @@
     <sys:String x:Key="TimerCustomMinutesPlaceholder">Menit</sys:String>
     <sys:String x:Key="TimerDoneTitle">Timer selesai</sys:String>
     <sys:String x:Key="TimerDoneDurationFormat">Durasi {0}</sys:String>
+    <sys:String x:Key="IslandTabPrayer">Ibadah</sys:String>
+    <sys:String x:Key="PrayerNameFajr">Subuh</sys:String>
+    <sys:String x:Key="PrayerNameSunrise">Terbit</sys:String>
+    <sys:String x:Key="PrayerNameDhuhr">Dzuhur</sys:String>
+    <sys:String x:Key="PrayerNameAsr">Ashar</sys:String>
+    <sys:String x:Key="PrayerNameMaghrib">Maghrib</sys:String>
+    <sys:String x:Key="PrayerNameIsha">Isya</sys:String>
+    <sys:String x:Key="PrayerCountdownFormat">{0} dalam {1}</sys:String>
+    <sys:String x:Key="PrayerHoursMinutesFormat">{0}j {1}m</sys:String>
+    <sys:String x:Key="PrayerMinutesFormat">{0}m</sys:String>
+    <sys:String x:Key="PrayerNotificationTitleFormat">Waktu {0}</sys:String>
+    <sys:String x:Key="PrayerReminderTitleFormat">Pengingat {0}</sys:String>
+    <sys:String x:Key="TrayMenuShowPrayer">Tampilkan tab Ibadah</sys:String>
+    <sys:String x:Key="TrayMenuNotifyPrayer">Pengingat waktu salat</sys:String>
+    <sys:String x:Key="TrayMenuPrayerSound">Bunyi pengingat salat</sys:String>
+    <sys:String x:Key="PrayerSettingsTitle">Jadwal ibadah</sys:String>
+    <sys:String x:Key="PrayerSettingsDesc">Perhitungan lokal; masukkan koordinat dan zona waktu lokasi.</sys:String>
+    <sys:String x:Key="PrayerShowTab">Tampilkan tab Ibadah</sys:String>
+    <sys:String x:Key="PrayerNotify">Tampilkan notifikasi waktu salat</sys:String>
+    <sys:String x:Key="PrayerSound">Bunyi sistem (default mati)</sys:String>
+    <sys:String x:Key="PrayerReminderMinutes">Pengingat sebelum salat (menit, 0 = mati)</sys:String>
+    <sys:String x:Key="PrayerLatitude">Lintang</sys:String>
+    <sys:String x:Key="PrayerLongitude">Bujur</sys:String>
+    <sys:String x:Key="PrayerUtcOffset">Zona waktu UTC</sys:String>
+    <sys:String x:Key="PrayerOffsetsTitle">Koreksi menit (-10 sampai +10)</sys:String>
+    <sys:String x:Key="PrayerOffsetFajr">Subuh</sys:String>
+    <sys:String x:Key="PrayerOffsetSunrise">Terbit</sys:String>
+    <sys:String x:Key="PrayerOffsetDhuhr">Dzuhur</sys:String>
+    <sys:String x:Key="PrayerOffsetAsr">Ashar</sys:String>
+    <sys:String x:Key="PrayerOffsetMaghrib">Maghrib</sys:String>
+    <sys:String x:Key="PrayerOffsetIsha">Isya</sys:String>
 </ResourceDictionary>

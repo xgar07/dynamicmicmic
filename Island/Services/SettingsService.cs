@@ -203,6 +203,13 @@ public sealed class SettingsService : IDisposable
         };
         settings.AnimationDurationMs = Math.Clamp(settings.AnimationDurationMs, 150, 400);
         settings.CollapseDelayMs = Math.Clamp(settings.CollapseDelayMs, 150, 1000);
+        settings.PrayerReminderMinutes = Math.Clamp(settings.PrayerReminderMinutes, 0, 180);
+        settings.Latitude = double.IsFinite(settings.Latitude) ? Math.Clamp(settings.Latitude, -90, 90) : -6.8886;
+        settings.Longitude = double.IsFinite(settings.Longitude) ? Math.Clamp(settings.Longitude, -180, 180) : 109.6753;
+        settings.PrayerUtcOffsetHours = double.IsFinite(settings.PrayerUtcOffsetHours)
+            ? Math.Clamp(settings.PrayerUtcOffsetHours, -12, 14)
+            : 7;
+        NormalizePrayerOffsets(settings);
 
         if (string.IsNullOrWhiteSpace(settings.AccentColor))
         {
@@ -221,6 +228,21 @@ public sealed class SettingsService : IDisposable
         }
 
         NormalizeLyricsSources(settings);
+    }
+
+    private static void NormalizePrayerOffsets(AppSettings settings)
+    {
+        Dictionary<string, int> supplied = settings.PrayerOffsets ?? new Dictionary<string, int>();
+        Dictionary<string, int> normalized = AppSettings.CreateDefaultPrayerOffsets();
+        foreach (string key in normalized.Keys.ToArray())
+        {
+            if (supplied.TryGetValue(key, out int minutes))
+            {
+                normalized[key] = Math.Clamp(minutes, -10, 10);
+            }
+        }
+
+        settings.PrayerOffsets = normalized;
     }
 
     private static void NormalizeLyricsSources(AppSettings settings)

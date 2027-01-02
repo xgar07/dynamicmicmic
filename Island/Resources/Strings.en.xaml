@@ -158,4 +158,35 @@
     <sys:String x:Key="TimerCustomMinutesPlaceholder">Minutes</sys:String>
     <sys:String x:Key="TimerDoneTitle">Timer finished</sys:String>
     <sys:String x:Key="TimerDoneDurationFormat">Duration {0}</sys:String>
+    <sys:String x:Key="IslandTabPrayer">Prayer</sys:String>
+    <sys:String x:Key="PrayerNameFajr">Fajr</sys:String>
+    <sys:String x:Key="PrayerNameSunrise">Sunrise</sys:String>
+    <sys:String x:Key="PrayerNameDhuhr">Dhuhr</sys:String>
+    <sys:String x:Key="PrayerNameAsr">Asr</sys:String>
+    <sys:String x:Key="PrayerNameMaghrib">Maghrib</sys:String>
+    <sys:String x:Key="PrayerNameIsha">Isha</sys:String>
+    <sys:String x:Key="PrayerCountdownFormat">{0} in {1}</sys:String>
+    <sys:String x:Key="PrayerHoursMinutesFormat">{0}h {1}m</sys:String>
+    <sys:String x:Key="PrayerMinutesFormat">{0}m</sys:String>
+    <sys:String x:Key="PrayerNotificationTitleFormat">{0} time</sys:String>
+    <sys:String x:Key="PrayerReminderTitleFormat">{0} reminder</sys:String>
+    <sys:String x:Key="TrayMenuShowPrayer">Show Prayer tab</sys:String>
+    <sys:String x:Key="TrayMenuNotifyPrayer">Prayer time notifications</sys:String>
+    <sys:String x:Key="TrayMenuPrayerSound">Prayer reminder sound</sys:String>
+    <sys:String x:Key="PrayerSettingsTitle">Prayer schedule</sys:String>
+    <sys:String x:Key="PrayerSettingsDesc">Calculated offline; enter the location coordinates and time zone.</sys:String>
+    <sys:String x:Key="PrayerShowTab">Show Prayer tab</sys:String>
+    <sys:String x:Key="PrayerNotify">Show prayer time notifications</sys:String>
+    <sys:String x:Key="PrayerSound">System sound (off by default)</sys:String>
+    <sys:String x:Key="PrayerReminderMinutes">Minutes before prayer (0 = off)</sys:String>
+    <sys:String x:Key="PrayerLatitude">Latitude</sys:String>
+    <sys:String x:Key="PrayerLongitude">Longitude</sys:String>
+    <sys:String x:Key="PrayerUtcOffset">UTC offset</sys:String>
+    <sys:String x:Key="PrayerOffsetsTitle">Minute adjustments (-10 to +10)</sys:String>
+    <sys:String x:Key="PrayerOffsetFajr">Fajr</sys:String>
+    <sys:String x:Key="PrayerOffsetSunrise">Sunrise</sys:String>
+    <sys:String x:Key="PrayerOffsetDhuhr">Dhuhr</sys:String>
+    <sys:String x:Key="PrayerOffsetAsr">Asr</sys:String>
+    <sys:String x:Key="PrayerOffsetMaghrib">Maghrib</sys:String>
+    <sys:String x:Key="PrayerOffsetIsha">Isha</sys:String>
 </ResourceDictionary>
