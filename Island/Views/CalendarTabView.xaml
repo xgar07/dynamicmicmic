@@ -59,7 +59,7 @@
                             <Grid>
                                 <TextBlock x:Name="DayTxt"
                                            Text="{Binding DayNumber}"
-                                           FontSize="11"
+                                           FontSize="12"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center" />
                                 <Ellipse Width="3.5"

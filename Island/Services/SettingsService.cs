@@ -195,6 +195,7 @@ public sealed class SettingsService : IDisposable
             "system" => "system",
             _ => "dark"
         };
+        settings.FontStyle = settings.FontStyle == "system" ? "system" : "serif";
         settings.Size = settings.Size switch
         {
             "small" => "small",

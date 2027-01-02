@@ -31,7 +31,7 @@ public sealed class ThemeService : IDisposable
         if (!string.Equals(effective, _appliedEffectiveTheme, StringComparison.Ordinal))
         {
             var uri = new Uri(
-                effective == "light" ? "Resources/Theme.Light.xaml" : "Resources/Theme.Dark.xaml",
+                effective == "light" ? "Resources/Fonts/Theme.Light.xaml" : "Resources/Fonts/Theme.Dark.xaml",
                 UriKind.Relative);
             var newDict = new ResourceDictionary { Source = uri };
 

@@ -11,7 +11,8 @@
         Topmost="True"
         ShowInTaskbar="False"
         ShowActivated="False"
-        ResizeMode="NoResize">
+        ResizeMode="NoResize"
+        FontFamily="{DynamicResource AppFontFamily}">
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
@@ -31,13 +32,13 @@
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                     <TextBlock Text="{Binding ExpandedTimeText}"
                                Foreground="{DynamicResource PillTextBrush}"
-                               FontFamily="Segoe UI Variable Display, Segoe UI"
+                               FontFamily="{DynamicResource AppFontFamily}"
                                FontSize="22"
                                FontWeight="SemiBold"
                                LineHeight="25" />
                     <TextBlock Text="{Binding DateText}"
                                Foreground="{DynamicResource PillMutedTextBrush}"
-                               FontFamily="Segoe UI Variable Text, Segoe UI"
+                               FontFamily="{DynamicResource AppFontFamily}"
                                FontSize="11.5" />
                 </StackPanel>
                 <StackPanel Grid.Column="2"
@@ -47,7 +48,7 @@
                     <Ellipse Width="7" Height="7" Fill="{Binding AccentBrush}" Margin="0,0,6,0" />
                     <TextBlock Text="{Binding PrivacyStatusText}"
                                Foreground="{DynamicResource PillMutedTextBrush}"
-                               FontFamily="Segoe UI Variable Text, Segoe UI"
+                               FontFamily="{DynamicResource AppFontFamily}"
                                FontSize="11"
                                VerticalAlignment="Center" />
                 </StackPanel>
@@ -168,7 +169,7 @@
                                  Visibility="{Binding IsMusicPlaying, Converter={StaticResource BoolToVis}}" />
                         <TextBlock Text="{Binding TimeText}"
                                    Foreground="{DynamicResource PillTextBrush}"
-                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="13"
                                    FontWeight="SemiBold"
                                    VerticalAlignment="Center"
@@ -195,13 +196,14 @@
                                 VerticalAlignment="Center"
                                 Visibility="{Binding ShowIdleTimerBar, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="⏱"
+                                   FontFamily="Segoe UI Symbol"
                                    Foreground="{Binding AccentBrush}"
                                    FontSize="12"
                                    Margin="0,0,5,0"
                                    VerticalAlignment="Center" />
                         <TextBlock Text="{Binding TimerDisplayText}"
                                    Foreground="{DynamicResource PillTextBrush}"
-                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="13"
                                    FontWeight="SemiBold"
                                    MinWidth="42"
@@ -228,13 +230,14 @@
                                     Margin="4,0,6,0"
                                     Visibility="{Binding ShowIdleTimerBesideLyrics, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="⏱"
+                                       FontFamily="Segoe UI Symbol"
                                        Foreground="{Binding AccentBrush}"
                                        FontSize="11.5"
                                        Margin="0,0,4,0"
                                        VerticalAlignment="Center" />
                             <TextBlock Text="{Binding TimerDisplayText}"
                                        Foreground="{DynamicResource PillTextBrush}"
-                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontFamily="{DynamicResource AppFontFamily}"
                                        FontSize="12"
                                        FontWeight="SemiBold"
                                        MinWidth="38"
@@ -295,7 +298,7 @@
                                            Canvas.Top="1"
                                            Text="{Binding IdleLyricText}"
                                            Foreground="{DynamicResource PillTextBrush}"
-                                           FontFamily="Segoe UI Variable Text, Segoe UI"
+                                           FontFamily="{DynamicResource AppFontFamily}"
                                            FontSize="12"
                                            FontWeight="Medium" />
                             </Canvas>
@@ -363,13 +366,13 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="{Binding MediaTitle}"
                                        Foreground="{DynamicResource PillTextBrush}"
-                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontFamily="{DynamicResource AppFontFamily}"
                                        FontSize="12.5"
                                        FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding MediaArtist}"
                                        Foreground="{DynamicResource PillMutedTextBrush}"
-                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontFamily="{DynamicResource AppFontFamily}"
                                        FontSize="11"
                                        TextTrimming="CharacterEllipsis" />
                         </StackPanel>
@@ -377,7 +380,7 @@
                         <TextBlock Grid.Column="2"
                                    Text="{Binding MediaStatusText}"
                                    Foreground="{Binding AccentBrush}"
-                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="10.5"
                                    FontWeight="SemiBold"
                                    VerticalAlignment="Center"
@@ -434,7 +437,7 @@
                         <TextBlock Grid.Column="1"
                                    Text="{Binding PopupBatteryTitle}"
                                    Foreground="{DynamicResource PillTextBrush}"
-                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="12.5"
                                    FontWeight="SemiBold"
                                    VerticalAlignment="Center"
@@ -443,7 +446,7 @@
                         <TextBlock Grid.Column="2"
                                    Text="{Binding PopupBatteryPercentText}"
                                    Foreground="{Binding PopupBatteryBrush}"
-                                   FontFamily="Segoe UI Variable Display, Segoe UI"
+                                   FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="15"
                                    FontWeight="Bold"
                                    VerticalAlignment="Center"
@@ -492,7 +495,7 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="{Binding PopupVolumeTitle}"
                                        Foreground="{DynamicResource PillTextBrush}"
-                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontFamily="{DynamicResource AppFontFamily}"
                                        FontSize="11.5"
                                        FontWeight="SemiBold"
                                        Margin="0,0,0,4" />
@@ -505,7 +508,7 @@
                         <TextBlock Grid.Column="2"
                                    Text="{Binding PopupVolumePercentText}"
                                    Foreground="{Binding PopupVolumeBrush}"
-                                   FontFamily="Segoe UI Variable Display, Segoe UI"
+                                   FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="14"
                                    FontWeight="Bold"
                                    VerticalAlignment="Center"
@@ -537,12 +540,12 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="{DynamicResource CalendarReminderLabel}"
                                        Foreground="{Binding AccentBrush}"
-                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontFamily="{DynamicResource AppFontFamily}"
                                        FontSize="10.5"
                                        FontWeight="SemiBold" />
                             <TextBlock Text="{Binding PopupEventTitle}"
                                        Foreground="{DynamicResource PillTextBrush}"
-                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontFamily="{DynamicResource AppFontFamily}"
                                        FontSize="12.5"
                                        FontWeight="SemiBold"
                                        TextTrimming="CharacterEllipsis" />
@@ -551,7 +554,7 @@
                         <TextBlock Grid.Column="2"
                                    Text="{Binding PopupEventTimeText}"
                                    Foreground="{Binding AccentBrush}"
-                                   FontFamily="Segoe UI Variable Display, Segoe UI"
+                                   FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="13.5"
                                    FontWeight="Bold"
                                    VerticalAlignment="Center"
@@ -573,6 +576,7 @@
                                 Margin="0,0,10,0"
                                 VerticalAlignment="Center">
                             <TextBlock Text="⏱"
+                                       FontFamily="Segoe UI Symbol"
                                        Foreground="{Binding AccentBrush}"
                                        FontSize="14"
                                        HorizontalAlignment="Center"
@@ -582,12 +586,12 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="{Binding PopupTimerTitle}"
                                        Foreground="{DynamicResource PillTextBrush}"
-                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontFamily="{DynamicResource AppFontFamily}"
                                        FontSize="12.5"
                                        FontWeight="SemiBold" />
                             <TextBlock Text="{Binding PopupTimerDurationText}"
                                        Foreground="{DynamicResource PillMutedTextBrush}"
-                                       FontFamily="Segoe UI Variable Text, Segoe UI"
+                                       FontFamily="{DynamicResource AppFontFamily}"
                                        FontSize="10.5" />
                         </StackPanel>
                     </Grid>
@@ -606,6 +610,7 @@
                                 Margin="0,0,10,0"
                                 VerticalAlignment="Center">
                             <TextBlock Text="☾"
+                                       FontFamily="Segoe UI Symbol"
                                        Foreground="{Binding AccentBrush}"
                                        FontSize="18"
                                        HorizontalAlignment="Center"
@@ -614,7 +619,7 @@
                         <TextBlock Grid.Column="1"
                                    Text="{Binding PopupPrayerTitle}"
                                    Foreground="{DynamicResource PillTextBrush}"
-                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                   FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="12.5"
                                    FontWeight="SemiBold"
                                    VerticalAlignment="Center"
@@ -622,7 +627,7 @@
                         <TextBlock Grid.Column="2"
                                    Text="{Binding PopupPrayerTimeText}"
                                    Foreground="{Binding AccentBrush}"
-                                   FontFamily="Segoe UI Variable Display, Segoe UI"
+                                   FontFamily="{DynamicResource AppFontFamily}"
                                    FontSize="13.5"
                                    FontWeight="Bold"
                                    VerticalAlignment="Center"
@@ -668,6 +673,7 @@
                                                     Padding="{TemplateBinding Padding}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="{Binding Icon}"
+                                                               FontFamily="Segoe UI Symbol"
                                                                FontSize="11"
                                                                Margin="0,0,4,0"
                                                                VerticalAlignment="Center" />

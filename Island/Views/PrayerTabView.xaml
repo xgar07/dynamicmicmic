@@ -15,7 +15,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Grid Height="15" Margin="2,0">
+                    <Grid Height="16" Margin="2,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -38,6 +38,7 @@
                         <TextBlock Grid.Column="1"
                                    Text="{Binding TimeText}"
                                    FontSize="10.5"
+                                   Typography.NumeralAlignment="Tabular"
                                    VerticalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">

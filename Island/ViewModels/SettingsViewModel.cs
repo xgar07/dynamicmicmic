@@ -214,6 +214,18 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
         set { if (value) SetTheme("system"); }
     }
 
+    public bool IsSerifFont
+    {
+        get => _settingsService.Current.FontStyle == "serif";
+        set { if (value) _settingsService.Update(s => s.FontStyle = "serif"); }
+    }
+
+    public bool IsSystemFont
+    {
+        get => _settingsService.Current.FontStyle == "system";
+        set { if (value) _settingsService.Update(s => s.FontStyle = "system"); }
+    }
+
     public string AccentColor => _settingsService.Current.AccentColor;
     public bool IsAccentCyan => string.Equals(AccentColor, "#00E5FF", StringComparison.OrdinalIgnoreCase);
     public bool IsAccentBlue => string.Equals(AccentColor, "#3B82F6", StringComparison.OrdinalIgnoreCase);

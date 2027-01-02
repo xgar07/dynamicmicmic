@@ -9,7 +9,7 @@
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource SettingsWindowBgBrush}"
         Foreground="{DynamicResource SettingsTextBrush}"
-        FontFamily="Segoe UI Variable Text, Segoe UI">
+        FontFamily="{DynamicResource AppFontFamily}">
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
@@ -318,6 +318,17 @@
                                 <RadioButton GroupName="ThemeGroup" Style="{StaticResource PillOptionStyle}" Content="{DynamicResource ThemeDark}" IsChecked="{Binding IsThemeDark}" />
                                 <RadioButton GroupName="ThemeGroup" Style="{StaticResource PillOptionStyle}" Content="{DynamicResource ThemeLight}" IsChecked="{Binding IsThemeLight}" />
                                 <RadioButton GroupName="ThemeGroup" Style="{StaticResource PillOptionStyle}" Content="{DynamicResource ThemeSystem}" IsChecked="{Binding IsThemeSystem}" Margin="0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource SettingCardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource SecFontStyleTitle}" FontSize="13.5" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource SecFontStyleDesc}" FontSize="11.5" Foreground="{DynamicResource SettingsMutedTextBrush}" Margin="0,2,0,10" />
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton GroupName="FontStyleGroup" Style="{StaticResource PillOptionStyle}" Content="{DynamicResource FontSerif}" IsChecked="{Binding IsSerifFont}" />
+                                <RadioButton GroupName="FontStyleGroup" Style="{StaticResource PillOptionStyle}" Content="{DynamicResource FontSystem}" IsChecked="{Binding IsSystemFont}" Margin="0" />
                             </StackPanel>
                         </StackPanel>
                     </Border>

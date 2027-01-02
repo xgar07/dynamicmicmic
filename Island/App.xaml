@@ -6,9 +6,28 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Resources/Strings.id.xaml" />
-                <ResourceDictionary Source="Resources/Theme.Dark.xaml" />
+                <ResourceDictionary Source="Resources/Fonts/Strings.id.xaml" />
+                <ResourceDictionary Source="Resources/Fonts/Theme.Dark.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <FontFamily x:Key="AppFontFamily">pack://application:,,,/Island;component/Resources/Fonts/static/#Newsreader 14pt</FontFamily>
+            <Style x:Key="AppControlTextStyle" TargetType="{x:Type Control}">
+                <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
+                <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+                <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            </Style>
+            <Style TargetType="{x:Type Button}" BasedOn="{StaticResource AppControlTextStyle}" />
+            <Style TargetType="{x:Type TextBox}" BasedOn="{StaticResource AppControlTextStyle}" />
+            <Style TargetType="{x:Type CheckBox}" BasedOn="{StaticResource AppControlTextStyle}" />
+            <Style TargetType="{x:Type RadioButton}" BasedOn="{StaticResource AppControlTextStyle}" />
+            <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource AppControlTextStyle}" />
+            <Style TargetType="{x:Type Slider}" BasedOn="{StaticResource AppControlTextStyle}" />
+            <Style TargetType="{x:Type MenuItem}" BasedOn="{StaticResource AppControlTextStyle}" />
+            <Style TargetType="{x:Type TextBlock}">
+                <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}" />
+                <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+                <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            </Style>
 
             <ContextMenu x:Key="TrayContextMenu">
                 <MenuItem Header="{DynamicResource TrayMenuSettings}"

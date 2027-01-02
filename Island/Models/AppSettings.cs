@@ -37,6 +37,9 @@ public sealed class AppSettings
     [JsonPropertyName("accentColor")]
     public string AccentColor { get; set; } = "#00E5FF";
 
+    [JsonPropertyName("fontStyle")]
+    public string FontStyle { get; set; } = "serif";
+
     [JsonPropertyName("animationDurationMs")]
     public int AnimationDurationMs { get; set; } = 250;
 
@@ -134,6 +137,7 @@ public sealed class AppSettings
         Theme = Theme,
         Size = Size,
         AccentColor = AccentColor,
+        FontStyle = FontStyle,
         AnimationDurationMs = AnimationDurationMs,
         PowerSaver = PowerSaver,
         CollapseDelayMs = CollapseDelayMs,

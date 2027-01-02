@@ -19,6 +19,7 @@ public partial class App : Application
     private StartupService? _startupService;
     private LocalizationService? _localizationService;
     private ThemeService? _themeService;
+    private FontService? _fontService;
     private FullscreenWatcher? _fullscreenWatcher;
     private MediaService? _mediaService;
     private LyricsService? _lyricsService;
@@ -42,6 +43,7 @@ public partial class App : Application
         _settingsService = new SettingsService(_logger);
         _settingsService.Load();
         _localizationService.ApplyLanguage(_settingsService.Current.Language);
+        _fontService = new FontService(_settingsService);
 
         _singleInstanceMutex = new Mutex(true, SingleInstanceMutexName, out bool createdNew);
         if (!createdNew)
@@ -213,6 +215,9 @@ public partial class App : Application
 
         _themeService?.Dispose();
         _themeService = null;
+
+        _fontService?.Dispose();
+        _fontService = null;
 
         _settingsService?.Dispose();
         _settingsService = null;

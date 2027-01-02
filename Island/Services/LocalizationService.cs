@@ -17,7 +17,7 @@ public sealed class LocalizationService
         string normalized = languageCode == "en" ? "en" : "id";
         CurrentCulture = normalized == "en" ? new CultureInfo("en-US") : new CultureInfo("id-ID");
 
-        var uri = new Uri($"Resources/Strings.{normalized}.xaml", UriKind.Relative);
+        var uri = new Uri($"Resources/Fonts/Strings.{normalized}.xaml", UriKind.Relative);
         var newDict = new ResourceDictionary { Source = uri };
 
         var merged = Application.Current.Resources.MergedDictionaries;

@@ -53,9 +53,10 @@
             <TextBlock Grid.Column="1"
                        Text="{Binding TimerDisplayText}"
                        Foreground="{DynamicResource PillTextBrush}"
-                       FontFamily="Segoe UI Variable Display, Segoe UI"
+                       FontFamily="{DynamicResource AppFontFamily}"
                        FontSize="24"
                        FontWeight="SemiBold"
+                       MinWidth="100"
                        VerticalAlignment="Center" />
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">

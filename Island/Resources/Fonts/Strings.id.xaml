@@ -70,6 +70,11 @@
     <sys:String x:Key="ThemeLight">Terang</sys:String>
     <sys:String x:Key="ThemeSystem">Ikuti sistem</sys:String>
 
+    <sys:String x:Key="SecFontStyleTitle">Gaya font</sys:String>
+    <sys:String x:Key="SecFontStyleDesc">Berlaku langsung tanpa restart aplikasi</sys:String>
+    <sys:String x:Key="FontSerif">Serif</sys:String>
+    <sys:String x:Key="FontSystem">Sistem</sys:String>
+
     <sys:String x:Key="SecAccentTitle">Warna aksen</sys:String>
     <sys:String x:Key="SecAccentDesc">Warna sorotan untuk indikator dan progress bar</sys:String>
 

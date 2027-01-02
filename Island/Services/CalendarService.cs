@@ -201,7 +201,7 @@ public sealed class CalendarService : IDisposable
         _holidays.Clear();
         try
         {
-            var uri = new Uri("pack://application:,,,/Resources/holidays.json", UriKind.Absolute);
+            var uri = new Uri("pack://application:,,,/Resources/Fonts/holidays.json", UriKind.Absolute);
             var streamInfo = Application.GetResourceStream(uri);
             if (streamInfo is null)
             {
